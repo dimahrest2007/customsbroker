@@ -66,18 +66,28 @@ classDiagram
         -double totalCustomsValue
         -double totalCalculatedDuty
         -boolean dutyPaid
+        -boolean dutiesCalculated
+        -boolean inspectionPassed
         +CustomsDeclaration(String declarationNumber, String importerId, String brokerId)
         +addItem(DeclarationItem item) void
         +getItems() List~DeclarationItem~
+        +ensureValidItems() boolean
+        +isTerminalStatus() boolean
         +calculateDuties(double rate) double
         +calculateDuties(double rate, double preferentialDiscount) double
         +validateCommodityCodes(CommodityCodeRegistry registry) boolean
         +markDutiesPaid() void
+        +recordInspectionResult(boolean passed) void
+        +isInspectionPassed() boolean
+        +areDutiesCalculated() boolean
         +updateStatus(String newStatus) void
         +getStatus() String
         +getTotalCustomsValue() double
         +getTotalCalculatedDuty() double
         +isDutyPaid() boolean
+        +getDeclarationNumber() String
+        +getImporterId() String
+        +getBrokerId() String
     }
 
     %% Товарна позиція митної декларації
@@ -105,6 +115,7 @@ classDiagram
         +CommodityCodeRegistry()
         +getTariffRate(String code) double
         +validateCodeFormat(String code) boolean
+        +containsCode(String code) boolean
         +getRequiredPermits(String code) List~String~
     }
 
@@ -116,10 +127,13 @@ classDiagram
         -boolean hasPackingList
         -boolean hasCertificateOfOrigin
         +DocumentPackage(String packageId, String invoiceNumber, String contractNumber)
+        +DocumentPackage(String packageId, String invoiceNumber, String contractNumber, boolean hasPackingList, boolean hasCertificateOfOrigin)
         +isValidPackage() boolean
         +getPackageId() String
         +getInvoiceNumber() String
         +getContractNumber() String
+        +hasPackingList() boolean
+        +hasCertificateOfOrigin() boolean
     }
 
     %% Обов'язкові типи зв'язків (FR-010)

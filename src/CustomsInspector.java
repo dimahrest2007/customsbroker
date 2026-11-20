@@ -19,11 +19,20 @@ public class CustomsInspector extends CustomsParticipant {
     }
 
     public boolean verifyDocuments(CustomsDeclaration declaration) {
-        return declaration != null && !declaration.getItems().isEmpty();
+        boolean passed = declaration != null
+                && declaration.getItems().size() > 0
+                && !declaration.getItems().isEmpty();
+        if (declaration != null) {
+            declaration.recordInspectionResult(passed);
+        }
+        return passed;
     }
 
     public boolean releaseCargo(CustomsDeclaration declaration) {
-        if (declaration == null || !declaration.isDutyPaid()) {
+        if (declaration == null
+                || !declaration.areDutiesCalculated()
+                || !declaration.isInspectionPassed()
+                || !declaration.isDutyPaid()) {
             return false;
         }
         if (!"DutiesCalculatedAndPaid".equals(declaration.getStatus())) {

@@ -10,6 +10,8 @@ public class CustomsDeclaration {
     private double totalCustomsValue;
     private double totalCalculatedDuty;
     private boolean dutyPaid;
+    private boolean dutiesCalculated;
+    private boolean inspectionPassed;
 
     public CustomsDeclaration(String declarationNumber, String importerId, String brokerId) {
         this.declarationNumber = declarationNumber;
@@ -44,6 +46,7 @@ public class CustomsDeclaration {
     public double calculateDuties(double rate) {
         ensureValidItems();
         totalCalculatedDuty = round(totalCustomsValue * rate);
+        dutiesCalculated = true;
         return totalCalculatedDuty;
     }
 
@@ -51,6 +54,7 @@ public class CustomsDeclaration {
         ensureValidItems();
         double baseDuty = totalCustomsValue * rate;
         totalCalculatedDuty = round(baseDuty * (1.0 - preferentialDiscount));
+        dutiesCalculated = true;
         return totalCalculatedDuty;
     }
 
@@ -82,7 +86,25 @@ public class CustomsDeclaration {
         if (isTerminalStatus()) {
             throw new IllegalStateException("Сплату не можна змінювати у кінцевому стані.");
         }
+        if (!dutiesCalculated) {
+            throw new IllegalStateException("Сплату не можна підтвердити до розрахунку митних платежів.");
+        }
         dutyPaid = true;
+    }
+
+    public void recordInspectionResult(boolean passed) {
+        if (isTerminalStatus()) {
+            throw new IllegalStateException("Результат контролю не можна змінювати у кінцевому стані.");
+        }
+        inspectionPassed = passed;
+    }
+
+    public boolean isInspectionPassed() {
+        return inspectionPassed;
+    }
+
+    public boolean areDutiesCalculated() {
+        return dutiesCalculated;
     }
 
     public void updateStatus(String newStatus) {
@@ -94,9 +116,10 @@ public class CustomsDeclaration {
         if ("DocumentsReceived".equals(status) && "DeclarationDrafting".equals(newStatus)) allowed = true;
         if ("DeclarationDrafting".equals(status) && "DeclarationVerified".equals(newStatus)) allowed = true;
         if ("DeclarationVerified".equals(status) && "InspectionAssigned".equals(newStatus)) allowed = true;
-        if ("InspectionAssigned".equals(status) && "DutiesCalculatedAndPaid".equals(newStatus)) allowed = true;
+        if ("InspectionAssigned".equals(status) && "DutiesCalculatedAndPaid".equals(newStatus)
+                && dutiesCalculated && inspectionPassed && dutyPaid) allowed = true;
         if ("DutiesCalculatedAndPaid".equals(status) && "CargoReleased".equals(newStatus)
-                && dutyPaid) allowed = true;
+                && dutiesCalculated && inspectionPassed && dutyPaid) allowed = true;
         if (!"CargoReleased".equals(status) && !"Rejected".equals(status)
                 && "Rejected".equals(newStatus)) allowed = true;
 

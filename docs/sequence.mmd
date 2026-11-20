@@ -29,14 +29,15 @@ sequenceDiagram
         end
 
         Brk ->>+ Insp: submitDeclaration(inspector, declaration)
-        Insp ->> Insp: verifyDocuments(declaration)
         Insp ->> Insp: assignInspection(declaration)
+        Insp ->> Insp: verifyDocuments(declaration)
         Insp -->> Brk: notifyInspectionDecision(formOfControl)
 
         alt Митний контроль пройдено успішно
             Brk ->> Dec: markDutiesPaid()
-            Insp ->> Dec: updateStatus("CargoReleased")
+            Dec ->> Dec: updateStatus("DutiesCalculatedAndPaid")
             Insp ->> Insp: releaseCargo(declaration)
+            Insp ->> Dec: updateStatus("CargoReleased")
             Insp -->> Brk: notifyCargoReleased(declarationNumber)
             Brk -->> Imp: notifyReleaseComplete(status)
         else Виявлено порушення / невідповідність

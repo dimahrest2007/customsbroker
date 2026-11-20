@@ -72,8 +72,8 @@ public class CustomsBrokerDemo {
         }
         System.out.println("[Контроль] Операція: " + inspection + " -> Успішно");
 
-        declaration.updateStatus("DutiesCalculatedAndPaid");
         declaration.markDutiesPaid();
+        declaration.updateStatus("DutiesCalculatedAndPaid");
         boolean released = inspector.releaseCargo(declaration);
         System.out.println("[Сплата] Операція: імітована сплата " + duty + " -> Підтверджено");
         System.out.println("[Випуск] Операція: випуск вантажу -> "
@@ -137,7 +137,12 @@ public class CustomsBrokerDemo {
                 5000.0, 120.0, "PL"));
         declaration.updateStatus("DeclarationVerified");
         broker.submitDeclaration(inspector, declaration);
-        declaration.updateStatus("DutiesCalculatedAndPaid");
+        if (!inspector.verifyDocuments(declaration)) {
+            declaration.updateStatus("Rejected");
+            rejectMessage("Невдалий митний контроль");
+            return;
+        }
+        declaration.calculateDuties(registry.getTariffRate("0101.21.00"));
 
         System.out.println("[Сплата] Операція: імітована сплата -> Непідтверджено");
         boolean released = inspector.releaseCargo(declaration);
@@ -168,8 +173,12 @@ public class CustomsBrokerDemo {
         released.updateStatus("DeclarationDrafting");
         released.updateStatus("DeclarationVerified");
         released.updateStatus("InspectionAssigned");
-        released.updateStatus("DutiesCalculatedAndPaid");
+        released.addItem(new DeclarationItem(1, "Демонстраційний товар", "0101.21.00",
+                100.0, 1.0, "UA"));
+        released.calculateDuties(0.10);
+        released.recordInspectionResult(true);
         released.markDutiesPaid();
+        released.updateStatus("DutiesCalculatedAndPaid");
         released.updateStatus("CargoReleased");
         try {
             released.updateStatus("Rejected");
