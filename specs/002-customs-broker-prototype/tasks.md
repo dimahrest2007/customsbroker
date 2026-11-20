@@ -215,4 +215,4 @@ T040 + T042: документація і збірка перевіряються
 
 ## Phase 6: Convergence
 
-- [ ] T052 [US2] Додати у `src/CustomsBrokerDemo.java` контрольований сценарій невдалого митного контролю, який реально викликає `assignInspection` і `verifyDocuments`, а лише потім фіксує `Rejected` через `updateStatus` за FR-006, US2/AC2 і SC-001 (partial)
+- [X] T052 [US2] Додати у `src/CustomsBrokerDemo.java` контрольований сценарій невдалого митного контролю, який реально викликає `assignInspection` і `verifyDocuments`, а лише потім фіксує `Rejected` через `updateStatus` за FR-006, US2/AC2 і SC-001

@@ -113,12 +113,16 @@ public class CustomsBrokerDemo {
                 "INV-400", "CTR-400", true, false);
         importer.submitDocuments(broker, pkg);
         CustomsDeclaration declaration = broker.createDeclaration(importer, pkg);
-        declaration.addItem(new DeclarationItem(1, "Коні", "0101.21.00",
-                5000.0, 120.0, "PL"));
         declaration.updateStatus("DeclarationVerified");
         broker.submitDeclaration(inspector, declaration);
-        declaration.updateStatus("Rejected");
-        rejectMessage("Невідповідність під час митного контролю");
+        String inspection = inspector.assignInspection(declaration);
+        boolean documentsVerified = inspector.verifyDocuments(declaration);
+        System.out.println("[Контроль] Операція: " + inspection
+                + " -> " + (documentsVerified ? "Успішно" : "Виявлено невідповідність"));
+        if (!documentsVerified) {
+            declaration.updateStatus("Rejected");
+            rejectMessage("Невдалий митний контроль: декларація не містить товарних позицій");
+        }
     }
 
     private static void runUnpaidScenario(Importer importer, CustomsBroker broker,
