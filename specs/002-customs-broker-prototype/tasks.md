@@ -216,3 +216,9 @@ T040 + T042: документація і збірка перевіряються
 ## Phase 6: Convergence
 
 - [X] T052 [US2] Додати у `src/CustomsBrokerDemo.java` контрольований сценарій невдалого митного контролю, який реально викликає `assignInspection` і `verifyDocuments`, а лише потім фіксує `Rejected` через `updateStatus` за FR-006, US2/AC2 і SC-001
+
+## Phase 7: Convergence
+
+- [ ] T053 Посилити інваріанти станів і випуску в `src/CustomsDeclaration.java` та `src/CustomsInspector.java`, щоб `CargoReleased` був доступний лише після фактичного розрахунку, успішного зафіксованого контролю та підтвердженої сплати, за FR-008, FR-010 і US2/AC3 (partial)
+- [ ] T054 Додати у `src/CustomsInspector.java` перевірку та фіксацію результату митного контролю, узгодити успішний і відхилений сценарії в `src/CustomsBrokerDemo.java` з цим результатом за FR-006 і US2/AC2 (partial)
+- [ ] T055 Повторно звірити та актуалізувати `docs/class.mmd`, `docs/sequence.mmd` і `docs/crc.xlsx` щодо всіх фактичних атрибутів, методів, викликів і переходів реалізації за FR-014, SC-005 і plan: documentation consistency (partial)
