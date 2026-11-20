@@ -1,0 +1,140 @@
+import java.util.ArrayList;
+import java.util.List;
+
+public class CustomsDeclaration {
+    private String declarationNumber;
+    private String importerId;
+    private String brokerId;
+    private String status;
+    private List<DeclarationItem> items;
+    private double totalCustomsValue;
+    private double totalCalculatedDuty;
+    private boolean dutyPaid;
+
+    public CustomsDeclaration(String declarationNumber, String importerId, String brokerId) {
+        this.declarationNumber = declarationNumber;
+        this.importerId = importerId;
+        this.brokerId = brokerId;
+        this.status = "DocumentsReceived";
+        this.items = new ArrayList<DeclarationItem>();
+    }
+
+    public void addItem(DeclarationItem item) {
+        if (isTerminalStatus()) {
+            throw new IllegalStateException("Зміну товарних позицій у кінцевому стані заборонено.");
+        }
+        if (item == null) {
+            throw new IllegalArgumentException("Товарна позиція не може бути порожньою.");
+        }
+        items.add(item);
+        recalculateCustomsValue();
+    }
+
+    public List<DeclarationItem> getItems() {
+        return new ArrayList<DeclarationItem>(items);
+    }
+
+    private void recalculateCustomsValue() {
+        totalCustomsValue = 0.0;
+        for (DeclarationItem item : items) {
+            totalCustomsValue += item.getInvoiceValue();
+        }
+    }
+
+    public double calculateDuties(double rate) {
+        ensureValidItems();
+        totalCalculatedDuty = round(totalCustomsValue * rate);
+        return totalCalculatedDuty;
+    }
+
+    public double calculateDuties(double rate, double preferentialDiscount) {
+        ensureValidItems();
+        double baseDuty = totalCustomsValue * rate;
+        totalCalculatedDuty = round(baseDuty * (1.0 - preferentialDiscount));
+        return totalCalculatedDuty;
+    }
+
+    private double round(double value) {
+        return Math.round(value * 100.0) / 100.0;
+    }
+
+    public boolean validateCommodityCodes(CommodityCodeRegistry registry) {
+        if (items.isEmpty()) {
+            return false;
+        }
+        for (DeclarationItem item : items) {
+            if (!registry.validateCodeFormat(item.getCommodityCode())
+                    || !registry.containsCode(item.getCommodityCode())) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    public boolean ensureValidItems() {
+        if (items.isEmpty()) {
+            throw new IllegalStateException("Декларація не містить товарних позицій.");
+        }
+        return true;
+    }
+
+    public void markDutiesPaid() {
+        if (isTerminalStatus()) {
+            throw new IllegalStateException("Сплату не можна змінювати у кінцевому стані.");
+        }
+        dutyPaid = true;
+    }
+
+    public void updateStatus(String newStatus) {
+        if (isTerminalStatus()) {
+            throw new IllegalStateException("Перехід зі стану " + status + " заборонений.");
+        }
+
+        boolean allowed = false;
+        if ("DocumentsReceived".equals(status) && "DeclarationDrafting".equals(newStatus)) allowed = true;
+        if ("DeclarationDrafting".equals(status) && "DeclarationVerified".equals(newStatus)) allowed = true;
+        if ("DeclarationVerified".equals(status) && "InspectionAssigned".equals(newStatus)) allowed = true;
+        if ("InspectionAssigned".equals(status) && "DutiesCalculatedAndPaid".equals(newStatus)) allowed = true;
+        if ("DutiesCalculatedAndPaid".equals(status) && "CargoReleased".equals(newStatus)
+                && dutyPaid) allowed = true;
+        if (!"CargoReleased".equals(status) && !"Rejected".equals(status)
+                && "Rejected".equals(newStatus)) allowed = true;
+
+        if (!allowed) {
+            throw new IllegalStateException("Заборонений перехід стану: " + status + " -> " + newStatus);
+        }
+        status = newStatus;
+    }
+
+    public boolean isTerminalStatus() {
+        return "Rejected".equals(status) || "CargoReleased".equals(status);
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public double getTotalCustomsValue() {
+        return totalCustomsValue;
+    }
+
+    public double getTotalCalculatedDuty() {
+        return totalCalculatedDuty;
+    }
+
+    public boolean isDutyPaid() {
+        return dutyPaid;
+    }
+
+    public String getDeclarationNumber() {
+        return declarationNumber;
+    }
+
+    public String getImporterId() {
+        return importerId;
+    }
+
+    public String getBrokerId() {
+        return brokerId;
+    }
+}
