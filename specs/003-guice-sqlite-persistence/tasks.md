@@ -220,3 +220,7 @@ T033 [US3] Оновлення docs/sequence.mmd
 - Тести мають перевіряти реальний SQL, екранування, порожній набір і повторний запуск
 - Усі SQL-запити мають залишатися тільки у `SqliteDeclarationItemStorage.java`
 - Поточні демо-сценарії та україномовні повідомлення консолі не змінювати
+
+## Phase 7: Convergence
+
+- [ ] T046 Уточнити `docs/class.mmd` і `docs/sequence.mmd`, щоб повно показати Constructor Injection: анотований `@Inject` конструктор `CustomsDeclaration`, `final` поле `DeclarationItemStorage`, три `@Named` параметри, надання сервісу через child Injector та повний шлях до збереження і читання для звіту per FR-012 / SC-005 (partial)
