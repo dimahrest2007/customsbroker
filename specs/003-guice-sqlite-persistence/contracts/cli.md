@@ -6,14 +6,19 @@
 
 ```sh
 mvn clean test
-mvn exec:java -Dexec.mainClass=CustomsBrokerDemo
+mvn clean compile exec:java
 ```
+
+У `pom.xml` в конфігурації `org.codehaus.mojo:exec-maven-plugin` задано `<mainClass>CustomsBrokerDemo</mainClass>`.
 
 ## Поведінка
 
 - Зберігаються чинні демонстраційні сценарії та їхні наявні україномовні повідомлення.
 - На початку запуску попередні рядки позицій очищуються.
-- Екземпляри `CustomsDeclaration` надаються через Google Guice; SQL із CLI й доменних класів не виконується.
+- Батьківський Guice Injector із `SqliteDatabaseModule` створюється один раз, прив'язує сервіс збереження та надає єдине JDBC-з'єднання як `@Singleton`.
+- Сигнатура `CustomsBroker.createDeclaration()` приймає parent Injector: `createDeclaration(Injector parentInjector, Importer importer, DocumentPackage pkg)`. Наявні місця виклику передають його; метод створює дочірній Injector із прив'язками `declarationNumber`, `importerId` і `brokerId` через `@Named`, а тоді повертає `childInjector.getInstance(CustomsDeclaration.class)` замість прямого виклику конструктора через `new`.
+- `CustomsDeclaration.addItem()` зберігає додану позицію через `DeclarationItemStorage`; інтерфейс має предметні операції збереження однієї позиції, читання всіх збережених позицій та очищення збережених позицій.
+- SQL із CLI й доменних класів не виконується.
 - Після сценаріїв застосунок читає фактичні рядки SQLite та формує HTML-звіт.
 - Помилка з'єднання/запису/читання має бути явно виведена як помилка; помилка читання не створює звіт, що виглядає успішно сформованим.
 

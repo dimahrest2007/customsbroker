@@ -19,10 +19,12 @@ mvn clean test
 ## Запуск демо
 
 ```sh
-mvn exec:java -Dexec.mainClass=CustomsBrokerDemo
+mvn clean compile exec:java
 ```
 
-Очікувано: виконуються всі наявні сценарії з незміненими повідомленнями; перед їх виконанням очищуються старі рядки, нові позиції зберігаються через SQLite-сервіс, після чого дані читаються для звіту.
+У `pom.xml` для `org.codehaus.mojo:exec-maven-plugin` має бути задано `<mainClass>CustomsBrokerDemo</mainClass>`, тому команді не потрібен окремий параметр `-Dexec.mainClass`.
+
+Очікувано: Maven компілює проєкт і запускає вказаний main class; виконуються всі наявні сценарії з незміненими повідомленнями. Батьківський Guice Injector утримує єдине singleton-з'єднання та сховище; для кожної декларації `CustomsBroker.createDeclaration()` створює child injector із `@Named` значеннями декларації й отримує її через `getInstance(...)`. Кожен `CustomsDeclaration.addItem()` зберігає позицію через `DeclarationItemStorage`. Перед сценаріями старі рядки очищуються, а після них дані читаються для звіту.
 
 ## Перевірка результатів
 
