@@ -25,7 +25,7 @@
 
 ### Ієрархія Injector і створення декларації
 
-Батьківський Injector створюється один раз із `SqliteDatabaseModule`, що прив'язує `DeclarationItemStorage` до `SqliteDeclarationItemStorage` та надає єдине JDBC-з'єднання зі scope `@Singleton`. Сигнатура методу брокера змінюється на `CustomsBroker.createDeclaration(Injector parentInjector, Importer importer, DocumentPackage pkg)`; його наявні виклики передають parent Injector. Для кожної декларації метод створює дочірній Injector із модулем, який прив'язує `declarationNumber`, `importerId` і `brokerId` через три окремі `@Named` значення. Дочірній Injector успадковує singleton-залежності сховища від батьківського та створює об'єкт через `getInstance(CustomsDeclaration.class)`, після чого метод зберігає наявний перехід до `DeclarationDrafting`.
+Батьківський Injector створюється один раз із `SqliteDatabaseModule`, що прив'язує `DeclarationItemStorage` до `SqliteDeclarationItemStorage` та надає єдине JDBC-з'єднання зі scope `@Singleton`. Створення кожної декларації відбувається в composition root `CustomsBrokerDemo` або в невеликій `DeclarationFactory`: вона створює дочірній Injector із модулем, який прив'язує `declarationNumber`, `importerId` і `brokerId` через три окремі `@Named` значення. Дочірній Injector успадковує singleton-залежності сховища від батьківського та створює об'єкт через `getInstance(CustomsDeclaration.class)`. Предметний `CustomsBroker` не має типу або поля `Injector` і може зберігати лише наявну предметну логіку створення та оформлення декларації. Після отримання об'єкта композиційний корінь зберігає наявний перехід до `DeclarationDrafting`.
 
 ### DeclarationItem — товарна позиція
 
@@ -42,7 +42,7 @@
 
 ### Збережений запис позиції
 
-Результат читання представляє рядок із `declarationNumber` та всіма полями `DeclarationItem`. Номер декларації включений до моделі звіту, оскільки він є частиною ключа й дозволяє розрізняти однойменні номери позицій у різних деклараціях.
+Результат читання представляє окремий клас `StoredDeclarationItem` із полями `declarationNumber`, `itemNumber`, `description`, `commodityCode`, `invoiceValue`, `netWeightKg` і `originCountry`. Номер декларації включений до моделі звіту, оскільки він є частиною ключа й дозволяє розрізняти однойменні номери позицій у різних деклараціях.
 
 ### Звіт позицій
 

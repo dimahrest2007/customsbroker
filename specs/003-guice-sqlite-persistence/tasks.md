@@ -8,7 +8,7 @@
 
 **Purpose**: Перевести наявний Java-прототип на стандартну Maven-структуру
 
-- [ ] T001 Створити Maven-каталоги `src/main/java/`, `src/test/java/` і каталог артефактів `target/`
+- [ ] T001 Створити Maven-каталоги `src/main/java/` і `src/test/java/`; каталог `target/` створює Maven
 - [ ] T002 [P] Додати Maven-конфігурацію Java 21, Guice 7, SQLite JDBC, JUnit Jupiter і exec-maven-plugin із `mainClass=CustomsBrokerDemo` у `pom.xml`
 - [ ] T003 Перемістити наявні класи предметної області з `src/*.java` до `src/main/java/*.java`
 - [ ] T004 Перемістити демонстраційний метод у `src/main/java/CustomsBrokerDemo.java` та перевірити, що Maven-компіляція до змін сховища успішна
@@ -25,7 +25,7 @@
 - [ ] T006 Створити JDBC-реалізацію сховища та підготовку таблиці зі складеним ключом у `src/main/java/SqliteDeclarationItemStorage.java`
 - [ ] T007 Створити Guice-модуль батьківського Injector, прив'язку інтерфейсу до реалізації та singleton-надання JDBC-з'єднання у `src/main/java/SqliteDatabaseModule.java`
 - [ ] T008 Створити модуль параметрів декларації з трьома окремими прив'язками `@Named` у `src/main/java/DeclarationInjectorModule.java`
-- [ ] T009 Додати клас-представлення збереженого рядка з номером декларації та всіма атрибутами товарної позиції у `src/main/java/DeclarationItem.java` або окремому DTO за потреби
+- [ ] T009 Додати окремий клас `StoredDeclarationItem` у `src/main/java/StoredDeclarationItem.java` з полями `declarationNumber` і всіма атрибутами товарної позиції для представлення прочитаного рядка сховища
 - [ ] T010 Забезпечити створення каталогу `target/` і таблиці `declaration_items` під час підготовки сховища у `src/main/java/SqliteDeclarationItemStorage.java`
 
 **Checkpoint**: Базове сховище, JDBC-з'єднання та модулі Guice готові для розгортання історій
@@ -47,9 +47,9 @@
 
 - [ ] T013 [US1] Додати в `src/main/java/CustomsDeclaration.java` анотований `@Inject` конструктор із трьома `@Named` параметрами та `private final DeclarationItemStorage storage`
 - [ ] T014 [US1] Змінити `src/main/java/CustomsDeclaration.java` так, щоб `addItem()` після локального додавання викликала `storage.saveDeclarationItem(declarationNumber, item)`
-- [ ] T015 [US1] Змінити сигнатуру `CustomsBroker.createDeclaration(Injector parentInjector, Importer importer, DocumentPackage pkg)` у `src/main/java/CustomsBroker.java`
-- [ ] T016 [US1] Реалізувати в `src/main/java/CustomsBroker.java` дочірній Injector для `declarationNumber`, `importerId` і `brokerId` та отримання `CustomsDeclaration` через `childInjector.getInstance(...)`
-- [ ] T017 [US1] Передати батьківський Injector із усіх місць виклику у `src/main/java/CustomsBrokerDemo.java`
+- [ ] T015 [US1] Видалити або не розширювати `CustomsBroker.createDeclaration()` залежністю від `Injector`; залишити в ньому лише предметну створювальну логіку або замінити виклики на composition root
+- [ ] T016 [US1] Реалізувати у `CustomsBrokerDemo.java` або невеликому `DeclarationFactory.java` дочірній Injector для `declarationNumber`, `importerId` і `brokerId` та отримання `CustomsDeclaration` через `childInjector.getInstance(...)`
+- [ ] T017 [US1] [P] Переключити всі місця створення декларацій у `CustomsBrokerDemo.java` на композиційний корінь/фабрику та передавати батьківський `Injector` лише до цієї точки створення
 - [ ] T018 [US1] Створити один батьківський Injector із `SqliteDatabaseModule` на початку `src/main/java/CustomsBrokerDemo.java`
 - [ ] T019 [US1] Реалізувати очищення попередніх рядків перед сценаріями та явне переривання помилок у `src/main/java/CustomsBrokerDemo.java`
 - [ ] T020 [US1] Реалізувати параметризований SQL-запис із транзакційною атомарністю та явним повідомленням помилок у `src/main/java/SqliteDeclarationItemStorage.java`
@@ -108,13 +108,14 @@
 - [ ] T035 Оновити кореневий `README.md` призначенням прототипу, вимогами JDK 21 і Maven-командами збирання та запуску
 - [ ] T036 Додати до `README.md` точні шляхи `target/customsbroker.db` і `target/items-report.html`
 - [ ] T037 Додати до `README.md` короткий опис Guice-parent/child lifecycle та SQLite-сховища
-- [ ] T038 Перевірити всі наявні україномовні консольні повідомлення у `src/main/java/` та не змінювати їх під час міграції
+- [ ] T038 Порівняти фактичний консольний вивід із еталонним кореневим `run.log` практичної роботи №2 і перевірити всі україномовні повідомлення у `src/main/java/` на відсутність змін
 - [ ] T039 [P] Додати або оновити unit-тест для порожнього текстового атрибута товарної позиції у `src/test/java/SqliteDeclarationItemStorageTest.java`
 - [ ] T040 Перевірити явні повідомлення про помилки підготовки БД, очищення, запису й читання у `src/main/java/SqliteDeclarationItemStorage.java` та точці входу
 - [ ] T041 Виконати `mvn clean test` і усунути помилки компіляції або тестів
 - [ ] T042 Виконати `mvn clean compile exec:java` і перевірити створення БД і звіту за `specs/003-guice-sqlite-persistence/quickstart.md`
 - [ ] T043 Повторно запустити CLI-команду та перевірити очищення попередніх рядків і відсутність дублікатів у звіті
 - [ ] T044 Перевірити узгодженість шляхів, назв таблиці, назв колонок і файлів у README, UML і контракті CLI
+- [ ] T045 Додати `target/` до кореневого `.gitignore`, не вилучаючи згенеровані артефакти вручну та не додаючи до репозиторію каталог Maven
 
 ---
 

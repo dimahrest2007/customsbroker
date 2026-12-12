@@ -6,7 +6,7 @@
 
 ## Підсумок
 
-Перевести наявний консольний прототип на стандартну Maven-структуру та додати збереження товарних позицій декларацій у локальній SQLite-базі `target/customsbroker.db`. Батьківський Google Guice `Injector` зв'язуватиме інтерфейс сховища з JDBC-реалізацією та надаватиме єдине JDBC-з'єднання як `@Singleton`. Для кожної декларації дочірній Injector додаватиме її три контекстні значення через `@Named`; `CustomsBroker.createDeclaration()` створюватиме декларацію через `childInjector.getInstance(...)`, а `CustomsDeclaration.addItem()` передаватиме позицію сервісу через інтерфейс. Після наявних сценаріїв програма прочитає рядки зі сховища й побудує UTF-8 HTML-звіт `target/items-report.html`; помилки збереження/читання не маскуватимуться як успішний результат.
+Перевести наявний консольний прототип на стандартну Maven-структуру та додати збереження товарних позицій декларацій у локальній SQLite-базі `target/customsbroker.db`. Батьківський Google Guice `Injector` зв'язуватиме інтерфейс сховища з JDBC-реалізацією та надаватиме єдине JDBC-з'єднання як `@Singleton`. Створення дочірнього Injector і виклик `getInstance(...)` винесені з предметної області в композиційний корінь `CustomsBrokerDemo` або невелику `DeclarationFactory`; `CustomsDeclaration.addItem()` передаватиме позицію сервісу через інтерфейс. Після наявних сценаріїв програма прочитає рядки зі сховища й побудує UTF-8 HTML-звіт `target/items-report.html`; помилки збереження/читання не маскуватимуться як успішний результат.
 
 ## Технічний контекст
 
@@ -31,7 +31,7 @@
 ### Точка входу Guice та створення декларацій
 
 - Батьківський Injector створюється один раз із `SqliteDatabaseModule`; модуль прив'язує `DeclarationItemStorage` до реалізації та надає одне JDBC-з'єднання зі scope `@Singleton`.
-- Сигнатура змінюється на `CustomsBroker.createDeclaration(Injector parentInjector, Importer importer, DocumentPackage pkg)`. Метод формує ті самі три значення (`declarationNumber`, `importerId`, `brokerId`), створює дочірній Injector із модулем, що прив'язує їх як `String` через `@Named`, і повертає `childInjector.getInstance(CustomsDeclaration.class)`; наявні місця виклику передають parent Injector.
+- `CustomsBroker` не залежить від Guice і не отримує `Injector`. Композиційний корінь формує три контекстні значення (`declarationNumber`, `importerId`, `brokerId`), створює дочірній Injector із модулем, що прив'язує їх як `String` через `@Named`, і повертає `childInjector.getInstance(CustomsDeclaration.class)`. Наявний предметний метод `CustomsBroker.createDeclaration(importer, pkg)` може залишитися для предметної логіки або замінитися викликом фабрики у точці входу.
 - `CustomsDeclaration` має `@Inject`-конструктор із трьома `@Named` параметрами та `DeclarationItemStorage`; усі інжектовані залежності зберігаються у `final` полях. Пряме створення декларації оператором `new` заборонене.
 - Використання parent/child Injector потрібне для параметрів одного типу кожної декларації; child injector успадковує singleton-сховище та з'єднання від батьківського.
 
@@ -87,7 +87,9 @@ src/
 │       ├── SqliteDeclarationItemStorage.java
 │       ├── SqliteDatabaseModule.java
 │       ├── DeclarationInjectorModule.java
-└── ItemsReportGenerator.java
+│       ├── StoredDeclarationItem.java
+│       └── ItemsReportGenerator.java
+│
 └── test/
     └── java/
         ├── SqliteDeclarationItemStorageTest.java

@@ -16,7 +16,7 @@ mvn clean compile exec:java
 - Зберігаються чинні демонстраційні сценарії та їхні наявні україномовні повідомлення.
 - На початку запуску попередні рядки позицій очищуються.
 - Батьківський Guice Injector із `SqliteDatabaseModule` створюється один раз, прив'язує сервіс збереження та надає єдине JDBC-з'єднання як `@Singleton`.
-- Сигнатура `CustomsBroker.createDeclaration()` приймає parent Injector: `createDeclaration(Injector parentInjector, Importer importer, DocumentPackage pkg)`. Наявні місця виклику передають його; метод створює дочірній Injector із прив'язками `declarationNumber`, `importerId` і `brokerId` через `@Named`, а тоді повертає `childInjector.getInstance(CustomsDeclaration.class)` замість прямого виклику конструктора через `new`.
+- `Injector` не передається в предметний `CustomsBroker`. Композиційний корінь `CustomsBrokerDemo` або невелика `DeclarationFactory` створює дочірній Injector із прив'язками `declarationNumber`, `importerId` і `brokerId` через `@Named` і повертає `childInjector.getInstance(CustomsDeclaration.class)` замість прямого виклику конструктора через `new`.
 - `CustomsDeclaration.addItem()` зберігає додану позицію через `DeclarationItemStorage`; інтерфейс має предметні операції збереження однієї позиції, читання всіх збережених позицій та очищення збережених позицій.
 - SQL із CLI й доменних класів не виконується.
 - Після сценаріїв застосунок читає фактичні рядки SQLite та формує HTML-звіт.
