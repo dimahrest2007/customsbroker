@@ -223,4 +223,4 @@ T033 [US3] Оновлення docs/sequence.mmd
 
 ## Phase 7: Convergence
 
-- [ ] T046 Уточнити `docs/class.mmd` і `docs/sequence.mmd`, щоб повно показати Constructor Injection: анотований `@Inject` конструктор `CustomsDeclaration`, `final` поле `DeclarationItemStorage`, три `@Named` параметри, надання сервісу через child Injector та повний шлях до збереження і читання для звіту per FR-012 / SC-005 (partial)
+- [X] T046 Уточнити `docs/class.mmd` і `docs/sequence.mmd`, щоб повно показати Constructor Injection: анотований `@Inject` конструктор `CustomsDeclaration`, `final` поле `DeclarationItemStorage`, три `@Named` параметри, надання сервісу через child Injector та повний шлях до збереження і читання для звіту per FR-012 / SC-005

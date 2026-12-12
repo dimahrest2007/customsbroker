@@ -10,18 +10,21 @@ sequenceDiagram
     participant Report as ItemsReportGenerator
     actor Imp as Імпортер (Importer)
     participant Brk as Митний брокер (CustomsBroker)
-    participant Dec as Митна декларація (CustomsDeclaration)
     participant Reg as Реєстр УКТЗЕД (CommodityCodeRegistry)
     participant Insp as Митний інспектор (CustomsInspector)
 
     Demo ->> Parent: Guice.createInjector(SqliteDatabaseModule)
     Parent ->> DBMod: configure() та прив'язка Storage/Connection
+    DBMod -->> Parent: bind(Storage, SqliteDeclarationItemStorage)
+    DBMod -->> Parent: @Singleton Connection
     Demo ->> Storage: clearSavedItems()
     Demo ->> Factory: createDeclaration(parameters)
     Factory ->> Child: createChildInjector(@Named module)
     Child ->> Parent: успадкувати singleton Storage/Connection
     Child ->> Dec: getInstance(CustomsDeclaration)
-    Dec ->> Storage: addItem() -> saveDeclarationItem(...)
+    Dec ->> Dec: виклик @Inject конструктора(@Named declarationNumber, @Named importerId, @Named brokerId, final storage)
+    Dec -->> Child: повернути CustomsDeclaration
+    Dec ->> Storage: addItem() -> saveDeclarationItem(declarationNumber, item)
     Storage ->> Storage: параметризований SQL INSERT/UPSERT у SQLite
     Demo ->> Storage: getAllSavedItems()
     Storage -->> Demo: List~StoredDeclarationItem~
@@ -34,8 +37,14 @@ sequenceDiagram
     Brk ->> Brk: processDocumentPackage(pkg)
 
     alt Пакет документів валідний
-        Brk ->>+ Dec: createDeclaration(importer, pkg)
-        Dec -->>- Brk: declaration instance
+        Brk ->>+ Factory: createDeclaration(importer, pkg)
+        Factory ->>+ Child: createChildInjector(@Named module)
+        Child ->> Parent: успадкувати singleton Storage/Connection
+        Child ->> Dec: getInstance(CustomsDeclaration)
+        Dec ->> Dec: виклик @Inject конструктора(@Named declarationNumber, @Named importerId, @Named brokerId, final storage)
+        Dec -->>- Child: повернути CustomsDeclaration
+        Child -->> Factory: declaration instance
+        Factory -->>- Brk: declaration instance
 
         Brk ->>+ Reg: validateCodeFormat(commodityCode)
         Reg -->>- Brk: return isValid (boolean)

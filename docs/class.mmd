@@ -15,6 +15,8 @@ classDiagram
         +clearSavedItems() void
     }
 
+    class AbstractModule
+
     class SqliteDatabaseModule {
         +configure() void
         +provideConnection() Connection
@@ -105,6 +107,7 @@ classDiagram
 
     %% Електронна митна декларація
     class CustomsDeclaration {
+        -final DeclarationItemStorage storage
         -String declarationNumber
         -String importerId
         -String brokerId
@@ -115,7 +118,7 @@ classDiagram
         -boolean dutyPaid
         -boolean dutiesCalculated
         -boolean inspectionPassed
-        +CustomsDeclaration(String declarationNumber, String importerId, String brokerId)
+        +@Inject CustomsDeclaration(@Named(String) declarationNumber, @Named(String) importerId, @Named(String) brokerId, DeclarationItemStorage storage)
         +addItem(DeclarationItem item) void
         +getItems() List~DeclarationItem~
         +ensureValidItems() boolean
@@ -202,10 +205,12 @@ classDiagram
     CustomsParticipant ..> DocumentPackage : Dependency
 
     %% Guice прив'язує абстракцію до JDBC-реалізації; SQL обмежено сервісом сховища
+    AbstractModule <|-- SqliteDatabaseModule : Наслідування
+    AbstractModule <|-- DeclarationInjectorModule : Наслідування
     SqliteDatabaseModule ..> DeclarationItemStorage : bind
     DeclarationItemStorage <|.. SqliteDeclarationItemStorage : Реалізація
     SqliteDatabaseModule ..> SqliteDeclarationItemStorage : Створення/прив'язка
-    CustomsDeclaration *-- DeclarationItemStorage : Constructor Injection
+    CustomsDeclaration ..> DeclarationItemStorage : Constructor Injection
     DeclarationFactory ..> DeclarationInjectorModule : Створення дочірнього Injector
     DeclarationFactory ..> CustomsDeclaration : getInstance
     DeclarationInjectorModule ..> CustomsDeclaration : @Named параметри
