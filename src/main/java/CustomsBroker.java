@@ -17,13 +17,6 @@ public class CustomsBroker extends CustomsParticipant {
         return pkg.isValidPackage();
     }
 
-    public CustomsDeclaration createDeclaration(Importer importer, DocumentPackage pkg) {
-        CustomsDeclaration declaration = new CustomsDeclaration(
-                "MD-" + pkg.getPackageId(), importer.getId(), getId());
-        declaration.updateStatus("DeclarationDrafting");
-        return declaration;
-    }
-
     public boolean classifyItem(CommodityCodeRegistry registry, DeclarationItem item) {
         if (registry == null || item == null) {
             return false;

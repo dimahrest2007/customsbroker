@@ -1,10 +1,33 @@
 sequenceDiagram
     autonumber
+    participant Demo as Composition root (CustomsBrokerDemo)
+    participant Parent as Батьківський Injector
+    participant DBMod as SqliteDatabaseModule
+    participant Storage as DeclarationItemStorage
+    participant Factory as DeclarationFactory
+    participant Child as Дочірній Injector
+    participant Dec as Митна декларація (CustomsDeclaration)
+    participant Report as ItemsReportGenerator
     actor Imp as Імпортер (Importer)
     participant Brk as Митний брокер (CustomsBroker)
     participant Dec as Митна декларація (CustomsDeclaration)
     participant Reg as Реєстр УКТЗЕД (CommodityCodeRegistry)
     participant Insp as Митний інспектор (CustomsInspector)
+
+    Demo ->> Parent: Guice.createInjector(SqliteDatabaseModule)
+    Parent ->> DBMod: configure() та прив'язка Storage/Connection
+    Demo ->> Storage: clearSavedItems()
+    Demo ->> Factory: createDeclaration(parameters)
+    Factory ->> Child: createChildInjector(@Named module)
+    Child ->> Parent: успадкувати singleton Storage/Connection
+    Child ->> Dec: getInstance(CustomsDeclaration)
+    Dec ->> Storage: addItem() -> saveDeclarationItem(...)
+    Storage ->> Storage: параметризований SQL INSERT/UPSERT у SQLite
+    Demo ->> Storage: getAllSavedItems()
+    Storage -->> Demo: List~StoredDeclarationItem~
+    Demo ->> Report: generate(records, target/items-report.html)
+    %% Повний шлях DI відбувається лише через parent/child Injector;
+    %% предметна область не містить SQL, а звіт приймає лише прочитані записи.
 
     Imp ->>+ Brk: submitDocuments(broker, pkg)
     Note over Brk: Експертиза комплектності товаросупровідних документів

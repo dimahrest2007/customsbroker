@@ -1,3 +1,9 @@
+import com.google.inject.Guice;
+import com.google.inject.Injector;
+import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.SQLException;
+
 public class CustomsBrokerDemo {
     public static void main(String[] args) {
         CommodityCodeRegistry registry = new CommodityCodeRegistry();
@@ -8,21 +14,44 @@ public class CustomsBrokerDemo {
         CustomsInspector inspector = new CustomsInspector("INS-001", "Коваленко Андрій",
                 "inspector@example.ua", "BDG-77", "UA-100");
 
-        runSuccessfulScenario(importer, broker, inspector, registry, false);
-        runSuccessfulScenario(importer, broker, inspector, registry, true);
-        runIncompletePackageScenario(importer, broker);
-        runUnknownCodeScenario(importer, broker, registry);
-        runFailedInspectionScenario(importer, broker, inspector, registry);
-        runUnpaidScenario(importer, broker, inspector, registry);
-        demonstrateTerminalStateProtection();
+        Injector parentInjector = Guice.createInjector(new SqliteDatabaseModule());
+        DeclarationItemStorage storage = parentInjector.getInstance(DeclarationItemStorage.class);
+        DeclarationFactory factory = new DeclarationFactory(parentInjector);
+        try {
+            storage.clearSavedItems();
+            runSuccessfulScenario(importer, broker, inspector, registry, false, factory);
+            runSuccessfulScenario(importer, broker, inspector, registry, true, factory);
+            runIncompletePackageScenario(importer, broker);
+            runUnknownCodeScenario(importer, broker, registry, factory);
+            runFailedInspectionScenario(importer, broker, inspector, registry, factory);
+            runUnpaidScenario(importer, broker, inspector, registry, factory);
+            demonstrateTerminalStateProtection(factory);
 
-        System.out.println("\nДЕМОНСТРАЦІЮ ЗАВЕРШЕНО.");
+            try {
+                new ItemsReportGenerator().generate(
+                        storage.getAllSavedItems(),
+                        Path.of("target", "items-report.html"));
+            } catch (RuntimeException ex) {
+                throw new IllegalStateException("Не вдалося сформувати звіт: " + ex.getMessage(), ex);
+            }
+            System.out.println("\nДЕМОНСТРАЦІЮ ЗАВЕРШЕНО.");
+        } catch (RuntimeException ex) {
+            System.err.println("Помилка виконання: " + ex.getMessage());
+            System.exit(1);
+        } finally {
+            try {
+                parentInjector.getInstance(Connection.class).close();
+            } catch (SQLException ex) {
+                throw new IllegalStateException("Не вдалося закрити JDBC-з'єднання: " + ex.getMessage(), ex);
+            }
+        }
     }
 
     private static void runSuccessfulScenario(Importer importer, CustomsBroker broker,
                                                CustomsInspector inspector,
                                                CommodityCodeRegistry registry,
-                                               boolean withCertificate) {
+                                               boolean withCertificate,
+                                               DeclarationFactory factory) {
         String label = withCertificate ? "УСПІШНИЙ СЦЕНАРІЙ ІЗ ПРЕФЕРЕНЦІЄЮ"
                 : "ОСНОВНИЙ УСПІШНИЙ СЦЕНАРІЙ";
         System.out.println("\n=== " + label + " ===");
@@ -37,7 +66,9 @@ public class CustomsBrokerDemo {
         }
         System.out.println("[Пакет] Операція: перевірка комплектності -> Прийнято");
 
-        CustomsDeclaration declaration = broker.createDeclaration(importer, pkg);
+        CustomsDeclaration declaration = factory.createDeclaration(
+                "MD-" + pkg.getPackageId(), importer.getId(), broker.getId());
+        declaration.updateStatus("DeclarationDrafting");
         declaration.addItem(new DeclarationItem(1, "Ноутбук", "8471.30.00",
                 20000.0, 3.5, "DE"));
         System.out.println("[Декларація] Операція: створення та товарні позиції -> "
@@ -91,12 +122,15 @@ public class CustomsBrokerDemo {
     }
 
     private static void runUnknownCodeScenario(Importer importer, CustomsBroker broker,
-                                                CommodityCodeRegistry registry) {
+                                                CommodityCodeRegistry registry,
+                                                DeclarationFactory factory) {
         System.out.println("\n=== СЦЕНАРІЙ ВІДМОВИ: НЕВІДОМИЙ КОД ===");
         DocumentPackage pkg = new DocumentPackage("PKG-300",
                 "INV-300", "CTR-300", true, false);
         importer.submitDocuments(broker, pkg);
-        CustomsDeclaration declaration = broker.createDeclaration(importer, pkg);
+        CustomsDeclaration declaration = factory.createDeclaration(
+                "MD-" + pkg.getPackageId(), importer.getId(), broker.getId());
+        declaration.updateStatus("DeclarationDrafting");
         declaration.addItem(new DeclarationItem(1, "Невідомий товар", "9999.99.99",
                 1000.0, 1.0, "XX"));
         if (!declaration.validateCommodityCodes(registry)) {
@@ -107,12 +141,15 @@ public class CustomsBrokerDemo {
 
     private static void runFailedInspectionScenario(Importer importer, CustomsBroker broker,
                                                      CustomsInspector inspector,
-                                                     CommodityCodeRegistry registry) {
+                                                     CommodityCodeRegistry registry,
+                                                     DeclarationFactory factory) {
         System.out.println("\n=== СЦЕНАРІЙ ВІДМОВИ: НЕВДАЛИЙ КОНТРОЛЬ ===");
         DocumentPackage pkg = new DocumentPackage("PKG-400",
                 "INV-400", "CTR-400", true, false);
         importer.submitDocuments(broker, pkg);
-        CustomsDeclaration declaration = broker.createDeclaration(importer, pkg);
+        CustomsDeclaration declaration = factory.createDeclaration(
+                "MD-" + pkg.getPackageId(), importer.getId(), broker.getId());
+        declaration.updateStatus("DeclarationDrafting");
         declaration.updateStatus("DeclarationVerified");
         broker.submitDeclaration(inspector, declaration);
         String inspection = inspector.assignInspection(declaration);
@@ -127,12 +164,15 @@ public class CustomsBrokerDemo {
 
     private static void runUnpaidScenario(Importer importer, CustomsBroker broker,
                                            CustomsInspector inspector,
-                                           CommodityCodeRegistry registry) {
+                                           CommodityCodeRegistry registry,
+                                           DeclarationFactory factory) {
         System.out.println("\n=== СЦЕНАРІЙ ВІДМОВИ: НЕСПЛАТА ===");
         DocumentPackage pkg = new DocumentPackage("PKG-500",
                 "INV-500", "CTR-500", true, false);
         importer.submitDocuments(broker, pkg);
-        CustomsDeclaration declaration = broker.createDeclaration(importer, pkg);
+        CustomsDeclaration declaration = factory.createDeclaration(
+                "MD-" + pkg.getPackageId(), importer.getId(), broker.getId());
+        declaration.updateStatus("DeclarationDrafting");
         declaration.addItem(new DeclarationItem(1, "Коні", "0101.21.00",
                 5000.0, 120.0, "PL"));
         declaration.updateStatus("DeclarationVerified");
@@ -156,10 +196,10 @@ public class CustomsBrokerDemo {
         System.out.println("[Відмова] Причина: " + reason + " -> Результат Rejected");
     }
 
-    private static void demonstrateTerminalStateProtection() {
+    private static void demonstrateTerminalStateProtection(DeclarationFactory factory) {
         System.out.println("\n=== ПЕРЕВІРКА БЛОКУВАННЯ КІНЦЕВИХ СТАНІВ ===");
-        CustomsDeclaration rejected = new CustomsDeclaration("MD-TERMINAL-REJECTED",
-                "IMP-001", "BRK-001");
+        CustomsDeclaration rejected = factory.createDeclaration(
+                "MD-TERMINAL-REJECTED", "IMP-001", "BRK-001");
         rejected.updateStatus("DeclarationDrafting");
         rejected.updateStatus("Rejected");
         try {
@@ -168,8 +208,8 @@ public class CustomsBrokerDemo {
             System.out.println("[Захист стану] Спроба виходу з Rejected -> Заблоковано");
         }
 
-        CustomsDeclaration released = new CustomsDeclaration("MD-TERMINAL-RELEASED",
-                "IMP-001", "BRK-001");
+        CustomsDeclaration released = factory.createDeclaration(
+                "MD-TERMINAL-RELEASED", "IMP-001", "BRK-001");
         released.updateStatus("DeclarationDrafting");
         released.updateStatus("DeclarationVerified");
         released.updateStatus("InspectionAssigned");

@@ -1,4 +1,51 @@
 classDiagram
+    %% Повний шлях Constructor Injection і межі SQL
+    class DeclarationItemStorage {
+        <<interface>>
+        +saveDeclarationItem(String declarationNumber, DeclarationItem item) void
+        +getAllSavedItems() List~StoredDeclarationItem~
+        +clearSavedItems() void
+    }
+
+    class SqliteDeclarationItemStorage {
+        -Connection connection
+        +SqliteDeclarationItemStorage(Connection connection)
+        +saveDeclarationItem(String declarationNumber, DeclarationItem item) void
+        +getAllSavedItems() List~StoredDeclarationItem~
+        +clearSavedItems() void
+    }
+
+    class SqliteDatabaseModule {
+        +configure() void
+        +provideConnection() Connection
+    }
+
+    class DeclarationInjectorModule {
+        -String declarationNumber
+        -String importerId
+        -String brokerId
+        +configure() void
+    }
+
+    class DeclarationFactory {
+        -Injector parentInjector
+        +createDeclaration(String declarationNumber, String importerId, String brokerId) CustomsDeclaration
+    }
+
+    class StoredDeclarationItem {
+        -String declarationNumber
+        -int itemNumber
+        -String description
+        -String commodityCode
+        -double invoiceValue
+        -double netWeightKg
+        -String originCountry
+    }
+
+    class ItemsReportGenerator {
+        +generate(List~StoredDeclarationItem~ items, Path outputPath) void
+    }
+
     %% Інтерфейс обробника товаросупровідних документів
     class IDocumentPackageHandler {
         <<interface>>
@@ -153,3 +200,14 @@ classDiagram
     CustomsBroker ..> DocumentPackage : Dependency
     Importer ..> DocumentPackage : Dependency
     CustomsParticipant ..> DocumentPackage : Dependency
+
+    %% Guice прив'язує абстракцію до JDBC-реалізації; SQL обмежено сервісом сховища
+    SqliteDatabaseModule ..> DeclarationItemStorage : bind
+    DeclarationItemStorage <|.. SqliteDeclarationItemStorage : Реалізація
+    SqliteDatabaseModule ..> SqliteDeclarationItemStorage : Створення/прив'язка
+    CustomsDeclaration *-- DeclarationItemStorage : Constructor Injection
+    DeclarationFactory ..> DeclarationInjectorModule : Створення дочірнього Injector
+    DeclarationFactory ..> CustomsDeclaration : getInstance
+    DeclarationInjectorModule ..> CustomsDeclaration : @Named параметри
+    SqliteDeclarationItemStorage ..> StoredDeclarationItem : Читання
+    ItemsReportGenerator ..> StoredDeclarationItem : Приймає лише прочитані записи

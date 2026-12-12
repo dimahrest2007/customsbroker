@@ -1,5 +1,7 @@
 import java.util.ArrayList;
 import java.util.List;
+import com.google.inject.Inject;
+import com.google.inject.name.Named;
 
 public class CustomsDeclaration {
     private String declarationNumber;
@@ -12,13 +14,19 @@ public class CustomsDeclaration {
     private boolean dutyPaid;
     private boolean dutiesCalculated;
     private boolean inspectionPassed;
+    private final DeclarationItemStorage storage;
 
-    public CustomsDeclaration(String declarationNumber, String importerId, String brokerId) {
+    @Inject
+    public CustomsDeclaration(@Named("declarationNumber") String declarationNumber,
+                              @Named("importerId") String importerId,
+                              @Named("brokerId") String brokerId,
+                              DeclarationItemStorage storage) {
         this.declarationNumber = declarationNumber;
         this.importerId = importerId;
         this.brokerId = brokerId;
         this.status = "DocumentsReceived";
         this.items = new ArrayList<DeclarationItem>();
+        this.storage = storage;
     }
 
     public void addItem(DeclarationItem item) {
@@ -30,6 +38,12 @@ public class CustomsDeclaration {
         }
         items.add(item);
         recalculateCustomsValue();
+        try {
+            storage.saveDeclarationItem(declarationNumber, item);
+        } catch (RuntimeException ex) {
+            throw new IllegalStateException("Не вдалося зберегти товарну позицію декларації "
+                    + declarationNumber + ": " + ex.getMessage(), ex);
+        }
     }
 
     public List<DeclarationItem> getItems() {
