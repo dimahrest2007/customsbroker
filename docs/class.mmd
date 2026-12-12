@@ -85,7 +85,6 @@ classDiagram
         -double brokerageFeeRate
         +CustomsBroker(String id, String name, String contactEmail, String licenseNumber, double brokerageFeeRate)
         +processDocumentPackage(DocumentPackage pkg) boolean
-        +createDeclaration(Importer importer, DocumentPackage pkg) CustomsDeclaration
         +classifyItem(CommodityCodeRegistry registry, DeclarationItem item) boolean
         +submitDeclaration(CustomsInspector inspector, CustomsDeclaration declaration) void
         +getLicenseNumber() String

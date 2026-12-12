@@ -37,14 +37,14 @@ sequenceDiagram
     Brk ->> Brk: processDocumentPackage(pkg)
 
     alt Пакет документів валідний
-        Brk ->>+ Factory: createDeclaration(importer, pkg)
-        Factory ->>+ Child: createChildInjector(@Named module)
+        Demo ->> Factory: createDeclaration(importer, pkg)
+        Factory ->> Child: createChildInjector(@Named module)
         Child ->> Parent: успадкувати singleton Storage/Connection
         Child ->> Dec: getInstance(CustomsDeclaration)
         Dec ->> Dec: виклик @Inject конструктора(@Named declarationNumber, @Named importerId, @Named brokerId, final storage)
-        Dec -->>- Child: повернути CustomsDeclaration
+        Dec -->> Child: повернути CustomsDeclaration
         Child -->> Factory: declaration instance
-        Factory -->>- Brk: declaration instance
+        Factory -->> Demo: declaration instance
 
         Brk ->>+ Reg: validateCodeFormat(commodityCode)
         Reg -->>- Brk: return isValid (boolean)
