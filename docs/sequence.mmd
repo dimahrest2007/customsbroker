@@ -14,7 +14,7 @@ sequenceDiagram
     box Інфраструктура
         participant Server as JavalinCustomsBrokerWebServer
         participant Sqlite as SqliteDeclarationItemStorage
-        database Database as SQLite
+        participant Database as SQLite
     end
 
     User->>Page: Заповнює форму та натискає «Зберегти»
