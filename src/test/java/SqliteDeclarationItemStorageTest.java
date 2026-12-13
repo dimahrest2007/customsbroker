@@ -65,6 +65,21 @@ class SqliteDeclarationItemStorageTest {
         assertTrue(storage.getAllSavedItems().isEmpty());
     }
 
+    @Test
+    void updatesAndDeletesItemsWithinTheirDeclaration() {
+        storage.saveDeclarationItem("MD-1", item(1, "Початковий"));
+        storage.saveDeclarationItem("MD-2", item(1, "Інша декларація"));
+
+        assertTrue(storage.updateDeclarationItem("MD-1", 1, item(1, "Оновлений")));
+        assertFalse(storage.updateDeclarationItem("MD-1", 2, item(2, "Відсутній")));
+        assertTrue(storage.deleteDeclarationItem("MD-1", 1));
+        assertFalse(storage.deleteDeclarationItem("MD-1", 1));
+
+        List<StoredDeclarationItem> remaining = storage.getSavedItemsForDeclaration("MD-2");
+        assertEquals(1, remaining.size());
+        assertEquals("Інша декларація", remaining.get(0).getDescription());
+    }
+
     private DeclarationItem item(int number, String description) {
         return new DeclarationItem(number, description, "8471.30.00",
                 100.0, 1.0, "UA");

@@ -1,217 +1,97 @@
 classDiagram
-    %% Повний шлях Constructor Injection і межі SQL
-    class DeclarationItemStorage {
-        <<interface>>
-        +saveDeclarationItem(String declarationNumber, DeclarationItem item) void
-        +getAllSavedItems() List~StoredDeclarationItem~
-        +clearSavedItems() void
+    namespace model {
+        class CustomsDeclaration {
+            -String declarationNumber
+            -String status
+            -List~DeclarationItem~ items
+            -DeclarationItemStorage storage
+            +CustomsDeclaration(String declarationNumber, String importerId, String brokerId, DeclarationItemStorage storage)
+            +addItem(DeclarationItem item) void
+            +updateItem(int itemNumber, DeclarationItem item) void
+            +deleteItem(int itemNumber) void
+            +getItems() List~DeclarationItem~
+            +isTerminalStatus() boolean
+        }
+        class DeclarationItem {
+            -int itemNumber
+            -String description
+            -String commodityCode
+            -double invoiceValue
+            -double netWeightKg
+            -String originCountry
+            +DeclarationItem(int itemNumber, String description, String commodityCode, double invoiceValue, double netWeightKg, String originCountry)
+        }
+        class DeclarationItemStorage {
+            <<interface>>
+            +saveDeclarationItem(String declarationNumber, DeclarationItem item) void
+            +getSavedItemsForDeclaration(String declarationNumber) List~StoredDeclarationItem~
+            +updateDeclarationItem(String declarationNumber, int itemNumber, DeclarationItem item) boolean
+            +deleteDeclarationItem(String declarationNumber, int itemNumber) boolean
+        }
+        class StoredDeclarationItem
     }
 
-    class SqliteDeclarationItemStorage {
-        -Connection connection
-        +SqliteDeclarationItemStorage(Connection connection)
-        +saveDeclarationItem(String declarationNumber, DeclarationItem item) void
-        +getAllSavedItems() List~StoredDeclarationItem~
-        +clearSavedItems() void
+    namespace view {
+        class CustomsBrokerWebView {
+            +items(List~DeclarationItem~ items) Response
+            +created() Response
+            +updated() Response
+            +deleted() Response
+            +badRequest(String message) Response
+            +notFound(String message) Response
+            +conflict(String message) Response
+            +internalError() Response
+        }
     }
 
-    class AbstractModule
-
-    class SqliteDatabaseModule {
-        +configure() void
-        +provideConnection() Connection
+    namespace controller {
+        class CustomsBrokerController {
+            -CustomsDeclaration declaration
+            -CustomsBrokerWebView view
+            +getItems() Response
+            +addItem(DeclarationItemRequest request) Response
+            +updateItem(int itemNumber, DeclarationItemRequest request) Response
+            +deleteItem(int itemNumber) Response
+        }
     }
 
-    class DeclarationInjectorModule {
-        -String declarationNumber
-        -String importerId
-        -String brokerId
-        +configure() void
+    namespace infrastructure {
+        class CustomsBrokerWebServer {
+            <<interface>>
+            +start(CustomsBrokerController controller, int port) void
+        }
+        class JavalinCustomsBrokerWebServer {
+            -ObjectMapper objectMapper
+            +start(CustomsBrokerController controller, int port) void
+            +close() void
+        }
+        class DeclarationItemRequest
+        class SqliteDeclarationItemStorage {
+            -Connection connection
+            +saveDeclarationItem(String declarationNumber, DeclarationItem item) void
+            +getSavedItemsForDeclaration(String declarationNumber) List~StoredDeclarationItem~
+            +updateDeclarationItem(String declarationNumber, int itemNumber, DeclarationItem item) boolean
+            +deleteDeclarationItem(String declarationNumber, int itemNumber) boolean
+        }
+        class SqliteDatabaseModule
+        class DeclarationFactory
+        class CustomsBrokerDemo
     }
 
-    class DeclarationFactory {
-        -Injector parentInjector
-        +createDeclaration(String declarationNumber, String importerId, String brokerId) CustomsDeclaration
-    }
-
-    class StoredDeclarationItem {
-        -String declarationNumber
-        -int itemNumber
-        -String description
-        -String commodityCode
-        -double invoiceValue
-        -double netWeightKg
-        -String originCountry
-    }
-
-    class ItemsReportGenerator {
-        +generate(List~StoredDeclarationItem~ items, Path outputPath) void
-    }
-
-    %% Інтерфейс обробника товаросупровідних документів
-    class IDocumentPackageHandler {
-        <<interface>>
-        +processDocumentPackage(DocumentPackage pkg) boolean
-    }
-
-    %% Базовий абстрактний клас учасника митних правовідносин
-    class CustomsParticipant {
-        <<abstract>>
-        #String id
-        #String name
-        #String contactEmail
-        +CustomsParticipant(String id, String name, String contactEmail)
-        +getParticipantInfo() String$
-        +processDocumentPackage(DocumentPackage pkg)* boolean
-        +getId() String
-        +getName() String
-        +getContactEmail() String
-    }
-
-    %% Суб'єкт ЗЕД - Імпортер
-    class Importer {
-        -String taxId
-        -String companyAddress
-        +Importer(String id, String name, String contactEmail, String taxId, String companyAddress)
-        +processDocumentPackage(DocumentPackage pkg) boolean
-        +submitDocuments(CustomsBroker broker, DocumentPackage pkg) void
-        +getTaxId() String
-        +getCompanyAddress() String
-    }
-
-    %% Митний брокер (декларант)
-    class CustomsBroker {
-        -String licenseNumber
-        -double brokerageFeeRate
-        +CustomsBroker(String id, String name, String contactEmail, String licenseNumber, double brokerageFeeRate)
-        +processDocumentPackage(DocumentPackage pkg) boolean
-        +classifyItem(CommodityCodeRegistry registry, DeclarationItem item) boolean
-        +submitDeclaration(CustomsInspector inspector, CustomsDeclaration declaration) void
-        +getLicenseNumber() String
-        +getBrokerageFeeRate() double
-    }
-
-    %% Посадова особа митного органу - інспектор
-    class CustomsInspector {
-        -String badgeNumber
-        -String customsPostCode
-        +CustomsInspector(String id, String name, String contactEmail, String badgeNumber, String customsPostCode)
-        +processDocumentPackage(DocumentPackage pkg) boolean
-        +assignInspection(CustomsDeclaration declaration) String
-        +verifyDocuments(CustomsDeclaration declaration) boolean
-        +releaseCargo(CustomsDeclaration declaration) boolean
-        +getBadgeNumber() String
-        +getCustomsPostCode() String
-    }
-
-    %% Електронна митна декларація
-    class CustomsDeclaration {
-        -final DeclarationItemStorage storage
-        -String declarationNumber
-        -String importerId
-        -String brokerId
-        -String status
-        -List~DeclarationItem~ items
-        -double totalCustomsValue
-        -double totalCalculatedDuty
-        -boolean dutyPaid
-        -boolean dutiesCalculated
-        -boolean inspectionPassed
-        +@Inject CustomsDeclaration(@Named(String) declarationNumber, @Named(String) importerId, @Named(String) brokerId, DeclarationItemStorage storage)
-        +addItem(DeclarationItem item) void
-        +getItems() List~DeclarationItem~
-        +ensureValidItems() boolean
-        +isTerminalStatus() boolean
-        +calculateDuties(double rate) double
-        +calculateDuties(double rate, double preferentialDiscount) double
-        +validateCommodityCodes(CommodityCodeRegistry registry) boolean
-        +markDutiesPaid() void
-        +recordInspectionResult(boolean passed) void
-        +isInspectionPassed() boolean
-        +areDutiesCalculated() boolean
-        +updateStatus(String newStatus) void
-        +getStatus() String
-        +getTotalCustomsValue() double
-        +getTotalCalculatedDuty() double
-        +isDutyPaid() boolean
-        +getDeclarationNumber() String
-        +getImporterId() String
-        +getBrokerId() String
-    }
-
-    %% Товарна позиція митної декларації
-    class DeclarationItem {
-        -int itemNumber
-        -String description
-        -String commodityCode
-        -double invoiceValue
-        -double netWeightKg
-        -String originCountry
-        +DeclarationItem(int itemNumber, String description, String commodityCode, double invoiceValue, double netWeightKg, String originCountry)
-        +getItemDetails() String
-        +getItemNumber() int
-        +getDescription() String
-        +getCommodityCode() String
-        +getInvoiceValue() double
-        +getNetWeightKg() double
-        +getOriginCountry() String
-    }
-
-    %% Довідник кодів УКТЗЕД та тарифних ставок
-    class CommodityCodeRegistry {
-        -Map~String, Double~ tariffRates
-        -Map~String, List~String~~ requiredPermits
-        +CommodityCodeRegistry()
-        +getTariffRate(String code) double
-        +validateCodeFormat(String code) boolean
-        +containsCode(String code) boolean
-        +getRequiredPermits(String code) List~String~
-    }
-
-    %% Допоміжний пакет товаросупровідних документів
-    class DocumentPackage {
-        -String packageId
-        -String invoiceNumber
-        -String contractNumber
-        -boolean hasPackingList
-        -boolean hasCertificateOfOrigin
-        +DocumentPackage(String packageId, String invoiceNumber, String contractNumber)
-        +DocumentPackage(String packageId, String invoiceNumber, String contractNumber, boolean hasPackingList, boolean hasCertificateOfOrigin)
-        +isValidPackage() boolean
-        +getPackageId() String
-        +getInvoiceNumber() String
-        +getContractNumber() String
-        +hasPackingList() boolean
-        +hasCertificateOfOrigin() boolean
-    }
-
-    %% Обов'язкові типи зв'язків (FR-010)
-    %% 1. Реалізація інтерфейсу (<|..)
-    IDocumentPackageHandler <|.. CustomsParticipant : Realization
-
-    %% 2. Наслідування (<|--)
-    CustomsParticipant <|-- Importer : Inheritance
-    CustomsParticipant <|-- CustomsBroker : Inheritance
-    CustomsParticipant <|-- CustomsInspector : Inheritance
-
-    %% 3. Строга композиція (*--)
-    CustomsDeclaration *-- DeclarationItem : Composition
-
-    %% 4. Залежність (..>)
-    CustomsDeclaration ..> CommodityCodeRegistry : Dependency
-    CustomsBroker ..> DocumentPackage : Dependency
-    Importer ..> DocumentPackage : Dependency
-    CustomsParticipant ..> DocumentPackage : Dependency
-
-    %% Guice прив'язує абстракцію до JDBC-реалізації; SQL обмежено сервісом сховища
-    AbstractModule <|-- SqliteDatabaseModule : Наслідування
-    AbstractModule <|-- DeclarationInjectorModule : Наслідування
-    SqliteDatabaseModule ..> DeclarationItemStorage : bind
-    DeclarationItemStorage <|.. SqliteDeclarationItemStorage : Реалізація
-    SqliteDatabaseModule ..> SqliteDeclarationItemStorage : Створення/прив'язка
-    CustomsDeclaration ..> DeclarationItemStorage : Constructor Injection
-    DeclarationFactory ..> DeclarationInjectorModule : Створення дочірнього Injector
-    DeclarationFactory ..> CustomsDeclaration : getInstance
-    DeclarationInjectorModule ..> CustomsDeclaration : @Named параметри
-    SqliteDeclarationItemStorage ..> StoredDeclarationItem : Читання
-    ItemsReportGenerator ..> StoredDeclarationItem : Приймає лише прочитані записи
+    CustomsDeclaration *-- DeclarationItem : склад
+    CustomsDeclaration --> DeclarationItemStorage : використовує
+    DeclarationItemStorage <|.. SqliteDeclarationItemStorage : реалізація
+    SqliteDeclarationItemStorage ..> StoredDeclarationItem : читає
+    CustomsBrokerController --> CustomsDeclaration : координує
+    CustomsBrokerController --> CustomsBrokerWebView : формує відповідь
+    CustomsBrokerController ..> DeclarationItemRequest : приймає дані
+    CustomsBrokerWebServer <|.. JavalinCustomsBrokerWebServer : реалізація
+    JavalinCustomsBrokerWebServer --> CustomsBrokerController : маршрутизує запити
+    JavalinCustomsBrokerWebServer ..> DeclarationItemRequest : JSON
+    SqliteDatabaseModule ..> CustomsBrokerWebServer : Guice binding
+    SqliteDatabaseModule ..> DeclarationItemStorage : Guice binding
+    DeclarationFactory ..> CustomsDeclaration : створює
+    CustomsBrokerDemo ..> DeclarationFactory : використовує
+    CustomsBrokerDemo ..> CustomsBrokerController : створює
+    CustomsBrokerDemo ..> CustomsBrokerWebView : створює
+    CustomsBrokerDemo ..> CustomsBrokerWebServer : запускає

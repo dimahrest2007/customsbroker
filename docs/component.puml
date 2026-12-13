@@ -1,0 +1,15 @@
+@startuml
+left to right direction
+
+actor "Користувач" as User
+
+node "Вебсервер\nJavalin :8080" as WebServer {
+  component "MVC вебзастосунок" as Application
+}
+
+database "База даних\nSQLite" as Database
+
+User --> WebServer : HTTP / браузер
+WebServer --> Application : сторінка та JSON API
+Application --> Database : JDBC / CRUD позицій
+@enduml

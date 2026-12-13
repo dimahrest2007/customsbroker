@@ -16,10 +16,10 @@
 
 **Мета**: Підготувати Maven-проєкт і каталог статичних ресурсів.
 
-- [ ] T001 Додати сумісні залежності Javalin 6.x, Jackson Databind і slf4j-simple у pom.xml
-- [ ] T002 Створити каталог статичних ресурсів src/main/resources/public/
-- [ ] T003 Видалити клас і тести застарілого генератора звіту src/main/java/ItemsReportGenerator.java та src/test/java/ItemsReportGeneratorTest.java
-- [ ] T004 Видалити виклики генератора звіту та консольний демо-сценарій із src/main/java/CustomsBrokerDemo.java
+- [X] T001 Додати сумісні залежності Javalin 6.x, Jackson Databind і slf4j-simple у pom.xml
+- [X] T002 Створити каталог статичних ресурсів src/main/resources/public/
+- [X] T003 Видалити клас і тести застарілого генератора звіту src/main/java/ItemsReportGenerator.java та src/test/java/ItemsReportGeneratorTest.java
+- [X] T004 Видалити виклики генератора звіту та консольний демо-сценарій із src/main/java/CustomsBrokerDemo.java
 
 ---
 
@@ -29,12 +29,12 @@
 
 **⚠️ КРИТИЧНО**: Жодна користувацька історія не може початися до завершення цієї фази.
 
-- [ ] T005 Розширити DeclarationItemStorage у src/main/java/DeclarationItemStorage.java методами читання за декларацією, оновлення та видалення
-- [ ] T006 Реалізувати оновлення і видалення за складеним ключом у src/main/java/SqliteDeclarationItemStorage.java за допомогою prepared statements і транзакцій
-- [ ] T007 Додати предметну перевірку itemNumber, непорожніх текстових полів, числових значень і незмінності номера в src/main/java/DeclarationItem.java
-- [ ] T008 Завантажувати позиції поточної декларації зі сховища при створенні CustomsDeclaration у src/main/java/CustomsDeclaration.java
-- [ ] T009 Реалізувати атомарні перевірені add/update/delete в src/main/java/CustomsDeclaration.java із узгодженням колекції лише після успішного сховища
-- [ ] T010 Прив'язати CustomsBrokerWebServer до Javalin-реалізації та додати JSON-залежності в src/main/java/SqliteDatabaseModule.java та pom.xml
+- [X] T005 Розширити DeclarationItemStorage у src/main/java/DeclarationItemStorage.java методами читання за декларацією, оновлення та видалення
+- [X] T006 Реалізувати оновлення і видалення за складеним ключом у src/main/java/SqliteDeclarationItemStorage.java за допомогою prepared statements і транзакцій
+- [X] T007 Додати предметну перевірку itemNumber, непорожніх текстових полів, числових значень і незмінності номера в src/main/java/DeclarationItem.java
+- [X] T008 Завантажувати позиції поточної декларації зі сховища при створенні CustomsDeclaration у src/main/java/CustomsDeclaration.java
+- [X] T009 Реалізувати атомарні перевірені add/update/delete в src/main/java/CustomsDeclaration.java із узгодженням колекції лише після успішного сховища
+- [X] T010 Прив'язати CustomsBrokerWebServer до Javalin-реалізації та додати JSON-залежності в src/main/java/SqliteDatabaseModule.java та pom.xml
 
 **Контрольна точка**: Базове сховище, предметна модель і прив'язки готові для паралельної роботи над історіями.
 
@@ -48,18 +48,18 @@
 
 ### Тести для користувацької історії 1
 
-- [ ] T011 [P] [US1] Додати перевірку порожньої та заповненої таблиці в src/test/java/JavalinCustomsBrokerWebServerTest.java
-- [ ] T012 [P] [US1] Додати перевірку `GET /api/customsbroker` для масиву та порожнього масиву в src/test/java/JavalinCustomsBrokerWebServerTest.java
+- [X] T011 [P] [US1] Додати перевірку порожньої та заповненої таблиці в src/test/java/JavalinCustomsBrokerWebServerTest.java
+- [X] T012 [P] [US1] Додати перевірку `GET /api/customsbroker` для масиву та порожнього масиву в src/test/java/JavalinCustomsBrokerWebServerTest.java
 
 ### Реалізація для користувацької історії 1
 
-- [ ] T013 [P] [US1] Створити незалежний від Javalin інтерфейс сервера start(controller, port) у src/main/java/CustomsBrokerWebServer.java
-- [ ] T014 [US1] Створити Javalin-адаптер із маршрутом GET, Jackson-маршалінгом і статичними файлами у src/main/java/JavalinCustomsBrokerWebServer.java
-- [ ] T015 [US1] Створити вигляд HTTP-результатів і payload масиву у src/main/java/CustomsBrokerWebView.java
-- [ ] T016 [US1] Створити контролер читання з координуванням CustomsDeclaration та CustomsBrokerWebView у src/main/java/CustomsBrokerController.java
-- [ ] T017 [US1] Створити головну таблицю й порожній стан у src/main/resources/public/index.html
-- [ ] T018 [P] [US1] Реалізувати офіційний стилевий вигляд таблиці й форми у src/main/resources/public/style.css
-- [ ] T019 [P] [US1] Реалізувати завантаження масиву `GET` і рендеринг рядків у src/main/resources/public/script.js
+- [X] T013 [P] [US1] Створити незалежний від Javalin інтерфейс сервера start(controller, port) у src/main/java/CustomsBrokerWebServer.java
+- [X] T014 [US1] Створити Javalin-адаптер із маршрутом GET, Jackson-маршалінгом і статичними файлами у src/main/java/JavalinCustomsBrokerWebServer.java
+- [X] T015 [US1] Створити вигляд HTTP-результатів і payload масиву у src/main/java/CustomsBrokerWebView.java
+- [X] T016 [US1] Створити контролер читання з координуванням CustomsDeclaration та CustomsBrokerWebView у src/main/java/CustomsBrokerController.java
+- [X] T017 [US1] Створити головну таблицю й порожній стан у src/main/resources/public/index.html
+- [X] T018 [P] [US1] Реалізувати офіційний стилевий вигляд таблиці й форми у src/main/resources/public/style.css
+- [X] T019 [P] [US1] Реалізувати завантаження масиву `GET` і рендеринг рядків у src/main/resources/public/script.js
 
 **Контрольна точка**: Користувацька історія 1 повністю працює та перевіряється самостійно.
 
@@ -73,19 +73,19 @@
 
 ### Тести для користувацької історії 2
 
-- [ ] T020 [P] [US2] Додати перевірку успішного POST і перевіреного створення в src/test/java/JavalinCustomsBrokerWebServerTest.java
-- [ ] T021 [P] [US2] Додати перевірку повторного номера, неповних даних і коду 400 в src/test/java/JavalinCustomsBrokerWebServerTest.java
-- [ ] T022 [P] [US2] Додати перевірку успішного PUT та незмінності номера позиції в src/test/java/JavalinCustomsBrokerWebServerTest.java
-- [ ] T023 [P] [US2] Додати перевірку відсутньої позиції 404 і кінцевих станів 409 у src/test/java/JavalinCustomsBrokerWebServerTest.java
+- [X] T020 [P] [US2] Додати перевірку успішного POST і перевіреного створення в src/test/java/JavalinCustomsBrokerWebServerTest.java
+- [X] T021 [P] [US2] Додати перевірку повторного номера, неповних даних і коду 400 в src/test/java/JavalinCustomsBrokerWebServerTest.java
+- [X] T022 [P] [US2] Додати перевірку успішного PUT та незмінності номера позиції в src/test/java/JavalinCustomsBrokerWebServerTest.java
+- [X] T023 [P] [US2] Додати перевірку відсутньої позиції 404 і кінцевих станів 409 у src/test/java/JavalinCustomsBrokerWebServerTest.java
 
 ### Реалізація для користувацької історії 2
 
-- [ ] T024 [US2] Створити типізоване тіло `DeclarationItemRequest` у src/main/java/DeclarationItemRequest.java
-- [ ] T025 [US2] Додати POST і PUT маршрути в src/main/java/JavalinCustomsBrokerWebServer.java з контрольованими відмовами JSON
-- [ ] T026 [US2] Додати координування додавання й виправлення в src/main/java/CustomsBrokerController.java
-- [ ] T027 [US2] Додати україномовні успішні й помилкові payload у src/main/java/CustomsBrokerWebView.java
-- [ ] T028 [US2] Додати форму додавання та режим виправлення з повторним GET у src/main/resources/public/index.html та src/main/resources/public/script.js
-- [ ] T029 [US2] Додати різне оформлення успіху й відмови в src/main/resources/public/style.css
+- [X] T024 [US2] Створити типізоване тіло `DeclarationItemRequest` у src/main/java/DeclarationItemRequest.java
+- [X] T025 [US2] Додати POST і PUT маршрути в src/main/java/JavalinCustomsBrokerWebServer.java з контрольованими відмовами JSON
+- [X] T026 [US2] Додати координування додавання й виправлення в src/main/java/CustomsBrokerController.java
+- [X] T027 [US2] Додати україномовні успішні й помилкові payload у src/main/java/CustomsBrokerWebView.java
+- [X] T028 [US2] Додати форму додавання та режим виправлення з повторним GET у src/main/resources/public/index.html та src/main/resources/public/script.js
+- [X] T029 [US2] Додати різне оформлення успіху й відмови в src/main/resources/public/style.css
 
 **Контрольна точка**: Користувацькі історії 1 і 2 працюють разом і перевіряються самостійно.
 
@@ -99,15 +99,15 @@
 
 ### Тести для користувацької історії 3
 
-- [ ] T030 [P] [US3] Додати перевірку успішного DELETE та відсутньої позиції 404 у src/test/java/JavalinCustomsBrokerWebServerTest.java
-- [ ] T031 [P] [US3] Додати перевірку видалення у кінцевому стані 409 і незмінності бази в src/test/java/JavalinCustomsBrokerWebServerTest.java
+- [X] T030 [P] [US3] Додати перевірку успішного DELETE та відсутньої позиції 404 у src/test/java/JavalinCustomsBrokerWebServerTest.java
+- [X] T031 [P] [US3] Додати перевірку видалення у кінцевому стані 409 і незмінності бази в src/test/java/JavalinCustomsBrokerWebServerTest.java
 
 ### Реалізація для користувацької історії 3
 
-- [ ] T032 [US3] Додати DELETE-маршрут у src/main/java/JavalinCustomsBrokerWebServer.java
-- [ ] T033 [US3] Додати координування видалення та статусів відсутнього запису і кінцевого стану у src/main/java/CustomsBrokerController.java
-- [ ] T034 [US3] Додати візуально відмінну кнопку видалення та браузерне confirm у src/main/resources/public/index.html та src/main/resources/public/script.js
-- [ ] T035 [US3] Забезпечити повторне читання списку після успішного видалення у src/main/resources/public/script.js
+- [X] T032 [US3] Додати DELETE-маршрут у src/main/java/JavalinCustomsBrokerWebServer.java
+- [X] T033 [US3] Додати координування видалення та статусів відсутнього запису і кінцевого стану у src/main/java/CustomsBrokerController.java
+- [X] T034 [US3] Додати візуально відмінну кнопку видалення та браузерне confirm у src/main/resources/public/index.html та src/main/resources/public/script.js
+- [X] T035 [US3] Забезпечити повторне читання списку після успішного видалення у src/main/resources/public/script.js
 
 **Контрольна точка**: Усі три користувацькі історії можуть працювати незалежно та після інтеграції.
 
@@ -117,14 +117,14 @@
 
 **Мета**: Завершити запуск сервера, видалити консольну поведінку та перевірити повний сценарій.
 
-- [ ] T036 Замінити composition root у src/main/java/CustomsBrokerDemo.java на створення декларації через DeclarationFactory, вигляду, контролера та Guice-сервера
-- [ ] T037 Оновити прив'язки вебсервера та сховища в src/main/java/SqliteDatabaseModule.java
-- [ ] T038 Перевести запуск Maven на поточний серверний головний клас у pom.xml
-- [ ] T039 Додати перевірку завантаження позицій для фіксованої декларації в src/test/java/CustomsDeclarationTest.java
-- [ ] T040 Додати перевірки предметних правил для дублів, некоректних чисел і відсутніх текстових полів у src/test/java/CustomsDeclarationTest.java
-- [ ] T041 [P] Розширити перевірки CRUD SQLite для оновлення, видалення та атомарності в src/test/java/SqliteDeclarationItemStorageTest.java
-- [ ] T042 Перевірити сценарій quickstart і оновити specs/004-mvc-web-interface/quickstart.md за потреби
-- [ ] T043 Провести змішані перевірки `mvn test` і запуску `mvn exec:java`, переконавшись у доступності `http://localhost:8080/`
+- [X] T036 Замінити composition root у src/main/java/CustomsBrokerDemo.java на створення декларації через DeclarationFactory, вигляду, контролера та Guice-сервера
+- [X] T037 Оновити прив'язки вебсервера та сховища в src/main/java/SqliteDatabaseModule.java
+- [X] T038 Перевести запуск Maven на поточний серверний головний клас у pom.xml
+- [X] T039 Додати перевірку завантаження позицій для фіксованої декларації в src/test/java/CustomsDeclarationTest.java
+- [X] T040 Додати перевірки предметних правил для дублів, некоректних чисел і відсутніх текстових полів у src/test/java/CustomsDeclarationTest.java
+- [X] T041 [P] Розширити перевірки CRUD SQLite для оновлення, видалення та атомарності в src/test/java/SqliteDeclarationItemStorageTest.java
+- [X] T042 Перевірити сценарій quickstart і оновити specs/004-mvc-web-interface/quickstart.md за потреби
+- [X] T043 Провести змішані перевірки `mvn test` і запуску `mvn exec:java`, переконавшись у доступності `http://localhost:8080/`
 
 ---
 

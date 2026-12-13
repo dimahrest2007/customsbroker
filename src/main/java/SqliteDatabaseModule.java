@@ -11,6 +11,7 @@ public class SqliteDatabaseModule extends AbstractModule {
     @Override
     protected void configure() {
         bind(DeclarationItemStorage.class).to(SqliteDeclarationItemStorage.class).in(Singleton.class);
+        bind(CustomsBrokerWebServer.class).to(JavalinCustomsBrokerWebServer.class);
     }
 
     @Provides

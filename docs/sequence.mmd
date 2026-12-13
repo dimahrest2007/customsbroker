@@ -1,85 +1,43 @@
 sequenceDiagram
     autonumber
-    participant Demo as Composition root (CustomsBrokerDemo)
-    participant Parent as Батьківський Injector
-    participant DBMod as SqliteDatabaseModule
-    participant Storage as DeclarationItemStorage
-    participant Factory as DeclarationFactory
-    participant Child as Дочірній Injector
-    participant Dec as Митна декларація (CustomsDeclaration)
-    participant Report as ItemsReportGenerator
-    actor Imp as Імпортер (Importer)
-    participant Brk as Митний брокер (CustomsBroker)
-    participant Reg as Реєстр УКТЗЕД (CommodityCodeRegistry)
-    participant Insp as Митний інспектор (CustomsInspector)
-
-    Demo ->> Parent: Guice.createInjector(SqliteDatabaseModule)
-    Parent ->> DBMod: configure() та прив'язка Storage/Connection
-    DBMod -->> Parent: bind(Storage, SqliteDeclarationItemStorage)
-    DBMod -->> Parent: @Singleton Connection
-    Demo ->> Storage: clearSavedItems()
-    Demo ->> Factory: createDeclaration(parameters)
-    Factory ->> Child: createChildInjector(@Named module)
-    Child ->> Parent: успадкувати singleton Storage/Connection
-    Child ->> Dec: getInstance(CustomsDeclaration)
-    Dec ->> Dec: виклик @Inject конструктора(@Named declarationNumber, @Named importerId, @Named brokerId, final storage)
-    Dec -->> Child: повернути CustomsDeclaration
-    Dec ->> Storage: addItem() -> saveDeclarationItem(declarationNumber, item)
-    Storage ->> Storage: параметризований SQL INSERT/UPSERT у SQLite
-    Demo ->> Storage: getAllSavedItems()
-    Storage -->> Demo: List~StoredDeclarationItem~
-    Demo ->> Report: generate(records, target/items-report.html)
-    %% Повний шлях DI відбувається лише через parent/child Injector;
-    %% предметна область не містить SQL, а звіт приймає лише прочитані записи.
-
-    Imp ->>+ Brk: submitDocuments(broker, pkg)
-    Note over Brk: Експертиза комплектності товаросупровідних документів
-    Brk ->> Brk: processDocumentPackage(pkg)
-
-    alt Пакет документів валідний
-        Demo ->> Factory: createDeclaration(importer, pkg)
-        Factory ->> Child: createChildInjector(@Named module)
-        Child ->> Parent: успадкувати singleton Storage/Connection
-        Child ->> Dec: getInstance(CustomsDeclaration)
-        Dec ->> Dec: виклик @Inject конструктора(@Named declarationNumber, @Named importerId, @Named brokerId, final storage)
-        Dec -->> Child: повернути CustomsDeclaration
-        Child -->> Factory: declaration instance
-        Factory -->> Demo: declaration instance
-
-        Brk ->>+ Reg: validateCodeFormat(commodityCode)
-        Reg -->>- Brk: return isValid (boolean)
-
-        Brk ->>+ Reg: getTariffRate(commodityCode)
-        Reg -->>- Brk: return tariffRate (double)
-
-        alt Наявний сертифікат походження (преференція)
-            Brk ->>+ Dec: calculateDuties(rate, discount)
-            Dec -->>- Brk: return totalDuty (double)
-        else Базове нарахування без пільг
-            Brk ->>+ Dec: calculateDuties(rate)
-            Dec -->>- Brk: return totalDuty (double)
-        end
-
-        Brk ->>+ Insp: submitDeclaration(inspector, declaration)
-        Insp ->> Insp: assignInspection(declaration)
-        Insp ->> Insp: verifyDocuments(declaration)
-        Insp -->> Brk: notifyInspectionDecision(formOfControl)
-
-        alt Митний контроль пройдено успішно
-            Brk ->> Dec: markDutiesPaid()
-            Dec ->> Dec: updateStatus("DutiesCalculatedAndPaid")
-            Insp ->> Insp: releaseCargo(declaration)
-            Insp ->> Dec: updateStatus("CargoReleased")
-            Insp -->> Brk: notifyCargoReleased(declarationNumber)
-            Brk -->> Imp: notifyReleaseComplete(status)
-        else Виявлено порушення / невідповідність
-            Insp ->> Dec: updateStatus("Rejected")
-            Insp -->> Brk: notifyRejection(reasons)
-            Brk -->> Imp: notifyRejection(reasons)
-        end
-        deactivate Insp
-
-    else Пакет документів некомплектний
-        Brk -->> Imp: notifyRejection("Пакет некомплектний")
+    box Вигляд
+        actor User as Користувач
+        participant Page as Вебсторінка
     end
-    deactivate Brk
+    box Контролер
+        participant Controller as CustomsBrokerController
+    end
+    box Модель
+        participant Declaration as CustomsDeclaration
+        participant Storage as DeclarationItemStorage
+    end
+    box Інфраструктура
+        participant Server as JavalinCustomsBrokerWebServer
+        participant Sqlite as SqliteDeclarationItemStorage
+        database Database as SQLite
+    end
+
+    User->>Page: Заповнює форму та натискає «Зберегти»
+    Page->>Server: POST /api/customsbroker (JSON)
+    Server->>Server: Десеріалізує JSON через Jackson
+    Server->>Controller: addItem(DeclarationItemRequest)
+    Controller->>Declaration: addItem(DeclarationItem)
+    Declaration->>Declaration: Перевіряє правила та унікальність номера
+    Declaration->>Storage: saveDeclarationItem(declarationNumber, item)
+    Storage->>Sqlite: Виконує команду збереження
+    Sqlite->>Database: Підготовлений INSERT у транзакції
+    Database-->>Sqlite: Підтвердження commit
+    Sqlite-->>Storage: Операцію збережено
+    Storage-->>Declaration: Успіх
+    Declaration->>Declaration: Додає позицію до колекції
+    Declaration-->>Controller: Результат доменної операції
+    Controller->>Controller: Формує результат через CustomsBrokerWebView
+    Controller-->>Server: HTTP 201 і JSON message
+    Server-->>Page: {"message":"Позицію додано."}
+    Page->>Server: GET /api/customsbroker
+    Server->>Controller: getItems()
+    Controller->>Declaration: getItems()
+    Declaration-->>Controller: Поточні позиції
+    Controller-->>Server: JSON-масив
+    Server-->>Page: Оновлений перелік позицій
+    Page-->>User: Відображає оновлений рядок

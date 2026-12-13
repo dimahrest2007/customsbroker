@@ -27,26 +27,92 @@ public class CustomsDeclaration {
         this.status = "DocumentsReceived";
         this.items = new ArrayList<DeclarationItem>();
         this.storage = storage;
+        for (StoredDeclarationItem stored : storage.getSavedItemsForDeclaration(declarationNumber)) {
+            items.add(new DeclarationItem(stored.getItemNumber(), stored.getDescription(),
+                    stored.getCommodityCode(), stored.getInvoiceValue(),
+                    stored.getNetWeightKg(), stored.getOriginCountry()));
+        }
+        recalculateCustomsValue();
     }
 
-    public void addItem(DeclarationItem item) {
-        if (isTerminalStatus()) {
-            throw new IllegalStateException("Зміну товарних позицій у кінцевому стані заборонено.");
-        }
+    public synchronized void addItem(DeclarationItem item) {
+        ensureItemsCanChange();
         if (item == null) {
             throw new IllegalArgumentException("Товарна позиція не може бути порожньою.");
         }
-        items.add(item);
-        recalculateCustomsValue();
+        if (findItemIndex(item.getItemNumber()) >= 0) {
+            throw new IllegalArgumentException("Товарна позиція з таким номером уже існує.");
+        }
         try {
             storage.saveDeclarationItem(declarationNumber, item);
         } catch (RuntimeException ex) {
-            throw new IllegalStateException("Не вдалося зберегти товарну позицію декларації "
+            throw new StorageOperationException("Не вдалося зберегти товарну позицію декларації "
                     + declarationNumber + ": " + ex.getMessage(), ex);
+        }
+        items.add(item);
+        recalculateCustomsValue();
+    }
+
+    public synchronized void updateItem(int itemNumber, DeclarationItem updatedItem) {
+        ensureItemsCanChange();
+        if (updatedItem == null || itemNumber != updatedItem.getItemNumber()) {
+            throw new IllegalArgumentException("Номер товарної позиції під час виправлення змінювати не можна.");
+        }
+        int index = findItemIndex(itemNumber);
+        if (index < 0) {
+            throw new DeclarationItemNotFoundException("Товарну позицію не знайдено.");
+        }
+        try {
+            if (!storage.updateDeclarationItem(declarationNumber, itemNumber, updatedItem)) {
+                throw new DeclarationItemNotFoundException("Товарну позицію не знайдено.");
+            }
+        } catch (DeclarationItemNotFoundException ex) {
+            throw ex;
+        } catch (RuntimeException ex) {
+            throw new StorageOperationException("Не вдалося оновити товарну позицію: "
+                    + ex.getMessage(), ex);
+        }
+        items.set(index, updatedItem);
+        recalculateCustomsValue();
+    }
+
+    public synchronized void deleteItem(int itemNumber) {
+        ensureItemsCanChange();
+        int index = findItemIndex(itemNumber);
+        if (index < 0) {
+            throw new DeclarationItemNotFoundException("Товарну позицію не знайдено.");
+        }
+        try {
+            if (!storage.deleteDeclarationItem(declarationNumber, itemNumber)) {
+                throw new DeclarationItemNotFoundException("Товарну позицію не знайдено.");
+            }
+        } catch (DeclarationItemNotFoundException ex) {
+            throw ex;
+        } catch (RuntimeException ex) {
+            throw new StorageOperationException("Не вдалося видалити товарну позицію: "
+                    + ex.getMessage(), ex);
+        }
+        items.remove(index);
+        recalculateCustomsValue();
+    }
+
+    private void ensureItemsCanChange() {
+        if (isTerminalStatus()) {
+            throw new TerminalDeclarationModificationException(
+                    "Зміну товарних позицій у кінцевому стані заборонено.");
         }
     }
 
-    public List<DeclarationItem> getItems() {
+    private int findItemIndex(int itemNumber) {
+        for (int i = 0; i < items.size(); i++) {
+            if (items.get(i).getItemNumber() == itemNumber) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    public synchronized List<DeclarationItem> getItems() {
         return new ArrayList<DeclarationItem>(items);
     }
 
@@ -173,5 +239,23 @@ public class CustomsDeclaration {
 
     public String getBrokerId() {
         return brokerId;
+    }
+}
+
+final class DeclarationItemNotFoundException extends RuntimeException {
+    DeclarationItemNotFoundException(String message) {
+        super(message);
+    }
+}
+
+final class TerminalDeclarationModificationException extends RuntimeException {
+    TerminalDeclarationModificationException(String message) {
+        super(message);
+    }
+}
+
+final class StorageOperationException extends RuntimeException {
+    StorageOperationException(String message, Throwable cause) {
+        super(message, cause);
     }
 }

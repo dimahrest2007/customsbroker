@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="uk">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Товарні позиції митної декларації</title>
+    <link rel="stylesheet" href="/style.css">
+    <script src="/script.js" defer></script>
+</head>
+<body>
+<main class="page">
+    <header class="page-header">
+        <p class="eyebrow">Митний брокер</p>
+        <h1>Товарні позиції декларації</h1>
+        <p class="declaration-number">UA-DECL-2026-001</p>
+    </header>
+
+    <section class="panel" aria-labelledby="items-heading">
+        <div class="section-heading">
+            <div>
+                <p class="eyebrow">Перелік</p>
+                <h2 id="items-heading">Позиції декларації</h2>
+            </div>
+            <button id="new-item" class="button button-secondary" type="button">Додати позицію</button>
+        </div>
+        <p id="status-message" class="status-message" role="status" aria-live="polite"></p>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th scope="col">№ позиції</th>
+                    <th scope="col">Опис</th>
+                    <th scope="col">Код товару</th>
+                    <th scope="col">Митна вартість</th>
+                    <th scope="col">Вага, кг</th>
+                    <th scope="col">Країна походження</th>
+                    <th scope="col">Дії</th>
+                </tr>
+                </thead>
+                <tbody id="items-body"></tbody>
+            </table>
+        </div>
+        <p id="empty-state" class="empty-state">Збережених товарних позицій поки немає.</p>
+    </section>
+
+    <section id="form-panel" class="panel form-panel" aria-labelledby="form-heading" hidden>
+        <div class="section-heading">
+            <div>
+                <p class="eyebrow">Дані позиції</p>
+                <h2 id="form-heading">Додати товарну позицію</h2>
+            </div>
+        </div>
+        <form id="item-form">
+            <label>
+                Номер позиції
+                <input name="itemNumber" type="number" min="1" step="1" required>
+            </label>
+            <label>
+                Опис
+                <input name="description" type="text">
+            </label>
+            <label>
+                Код товару
+                <input name="commodityCode" type="text" required>
+            </label>
+            <label>
+                Митна вартість
+                <input name="invoiceValue" type="number" min="0.01" step="any" required>
+            </label>
+            <label>
+                Вага, кг
+                <input name="netWeightKg" type="number" min="0.01" step="any" required>
+            </label>
+            <label>
+                Країна походження
+                <input name="originCountry" type="text" required>
+            </label>
+            <div class="form-actions">
+                <button class="button button-primary" type="submit">Зберегти</button>
+                <button id="cancel-edit" class="button button-secondary" type="button">Скасувати</button>
+            </div>
+        </form>
+    </section>
+</main>
+</body>
+</html>

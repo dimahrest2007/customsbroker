@@ -8,11 +8,23 @@ public class DeclarationItem {
 
     public DeclarationItem(int itemNumber, String description, String commodityCode,
                            double invoiceValue, double netWeightKg, String originCountry) {
-        if (invoiceValue <= 0) {
+        if (itemNumber <= 0) {
+            throw new IllegalArgumentException("Номер товарної позиції має бути додатним.");
+        }
+        if (description == null) {
+            throw new IllegalArgumentException("Опис товарної позиції є обов'язковим.");
+        }
+        if (commodityCode == null || commodityCode.isBlank()) {
+            throw new IllegalArgumentException("Код товару є обов'язковим.");
+        }
+        if (!Double.isFinite(invoiceValue) || invoiceValue <= 0) {
             throw new IllegalArgumentException("Митна вартість товарної позиції має бути додатною.");
         }
-        if (netWeightKg <= 0) {
+        if (!Double.isFinite(netWeightKg) || netWeightKg <= 0) {
             throw new IllegalArgumentException("Вага товарної позиції має бути додатною.");
+        }
+        if (originCountry == null || originCountry.isBlank()) {
+            throw new IllegalArgumentException("Країна походження є обов'язковою.");
         }
         this.itemNumber = itemNumber;
         this.description = description;
