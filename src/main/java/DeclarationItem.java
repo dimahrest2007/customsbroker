@@ -1,3 +1,5 @@
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 public class DeclarationItem {
     private int itemNumber;
     private String description;
@@ -34,6 +36,7 @@ public class DeclarationItem {
         this.originCountry = originCountry;
     }
 
+    @JsonIgnore
     public String getItemDetails() {
         return "Позиція " + itemNumber + ": " + description + ", код " + commodityCode
                 + ", вартість " + invoiceValue + ", вага " + netWeightKg + " кг";

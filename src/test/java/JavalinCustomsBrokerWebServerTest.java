@@ -1,3 +1,5 @@
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -54,6 +56,15 @@ class JavalinCustomsBrokerWebServerTest {
         assertEquals(200, populated.statusCode());
         assertTrue(populated.body().contains("\"itemNumber\":1"));
         assertTrue(populated.body().contains("Ноутбук"));
+        JsonNode item = new ObjectMapper().readTree(populated.body()).get(0);
+        assertEquals(6, item.size());
+        assertTrue(item.has("itemNumber"));
+        assertTrue(item.has("description"));
+        assertTrue(item.has("commodityCode"));
+        assertTrue(item.has("invoiceValue"));
+        assertTrue(item.has("netWeightKg"));
+        assertTrue(item.has("originCountry"));
+        assertFalse(item.has("itemDetails"));
     }
 
     @Test
