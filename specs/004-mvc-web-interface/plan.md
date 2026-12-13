@@ -6,7 +6,7 @@
 
 ## Підсумок
 
-Додати до наявного Maven-застосунку локальний MVC вебінтерфейс для перегляду й CRUD-операцій з позиціями декларації `UA-DECL-2026-001`. Javalin 6 прийматиме HTTP-запити й обслуговуватиме статичні файли з `src/main/resources/public`; Google Guice збиратиме сервер, контролер, модель і SQLite-сховище. Модель залишатиметься відповідальною за предметні перевірки, а SQL — у `SqliteDeclarationItemStorage`. JSON оброблятиметься Jackson, журналювання вебсервера — через `slf4j-simple`. Для сторінки використовуються власні HTML, CSS і JavaScript без зовнішньої бібліотеки.
+Додати до наявного Maven-застосунку локальний MVC вебінтерфейс для перегляду й CRUD-операцій з позиціями декларації `UA-DECL-2026-001`. Javalin 6 прийматиме HTTP-запити й обслуговуватиме статичні файли з `src/main/resources/public`; Google Guice надаватиме головному класу вебсервер і залежності інфраструктури. `CustomsBrokerDemo` отримуватиме `CustomsDeclaration` через наявну `DeclarationFactory` з задачі 003, створюватиме вигляд і контролер та запускатиме сервер. Модель залишатиметься відповідальною за предметні перевірки, а SQL — у `SqliteDeclarationItemStorage`. JSON оброблятиметься Jackson, журналювання вебсервера — через `slf4j-simple`. Для сторінки використовуються власні HTML, CSS і JavaScript без зовнішньої бібліотеки.
 
 ## Технічний контекст
 
@@ -60,13 +60,14 @@ src/main/java/
 ├── StoredDeclarationItem.java              # зберегти проєкцію рядка сховища
 ├── DeclarationItemStorage.java             # розширити операціями сховища
 ├── SqliteDeclarationItemStorage.java       # реалізувати CRUD у SQLite
-├── SqliteDatabaseModule.java               # налаштувати зв'язки Guice та життєвий цикл
-├── CustomsBrokerController.java             # новий: координація use cases
-├── CustomsBrokerWebView.java                # новий: HTTP-результат і JSON-форма даних
-├── DeclarationItemRequest.java              # новий: типізоване тіло API та мапінг у модель
-├── CustomsBrokerWebServer.java              # новий: інтерфейс запуску/зупинки сервера
-├── JavalinCustomsBrokerWebServer.java       # новий: маршрути, Jackson, статичні ресурси
-└── CustomsBrokerDemo.java                   # змінити: запуск вебзастосунку через Guice
+├── SqliteDatabaseModule.java               # налаштувати Guice-прив'язки інфраструктури
+├── DeclarationFactory.java                 # наявна фабрика з задачі 003; створює декларацію
+├── CustomsBrokerController.java            # новий: координація моделі та вигляду
+├── CustomsBrokerWebView.java               # новий: результати та payload відповіді
+├── DeclarationItemRequest.java             # новий: типізоване тіло API та мапінг у модель
+├── CustomsBrokerWebServer.java             # новий: незалежний від Javalin інтерфейс сервера
+├── JavalinCustomsBrokerWebServer.java      # новий: маршрути, Jackson, статичні ресурси
+└── CustomsBrokerDemo.java                  # змінити: composition root і запуск сервера
 
 src/main/resources/public/
 ├── index.html
@@ -82,6 +83,38 @@ src/test/java/
 Фактичний проєкт використовує класи Java у корені `src/main/java` без оголошених пакетів; у межах цієї задачі зберегти чинну структуру й не виконувати масове переміщення класів. Видалити `ItemsReportGenerator.java`, його виклики та застарілий тест, як вимагає FR-013. Параметр `exec-maven-plugin` має запускати клас, який тепер піднімає сервер, без попереднього демо-сценарію.
 
 **Рішення щодо структури**: розширити наявний однопроєктний Maven-застосунок; не створювати окремі `backend/` або `frontend/`.
+
+## Прив'язки Google Guice
+
+| Прив'язка / життєвий цикл | Рішення |
+|---|---|
+| `CustomsBrokerWebServer` → `JavalinCustomsBrokerWebServer` | Прив'язати в модулі Guice; реалізація інфраструктури. |
+| `DeclarationItemStorage` → `SqliteDeclarationItemStorage` | Прив'язати в модулі Guice як `Singleton`; інфраструктура. |
+| `Connection` | Надавати як `Singleton`; інфраструктура. |
+| `CustomsDeclaration` | Не оголошувати `Singleton`; це об'єкт предметної області, який головний клас отримує через дочірній `Injector` з наявної `DeclarationFactory` задачі 003. |
+| `CustomsBrokerController` | Не прив'язувати в Guice; `CustomsBrokerDemo` створює через `new CustomsBrokerController(declaration, webView)`. |
+| `CustomsBrokerWebView` | Не прив'язувати в Guice; `CustomsBrokerDemo` створює напряму. |
+
+`CustomsBrokerDemo` отримує `CustomsBrokerWebServer` з `Injector` і викликає `start(controller, 8080)`. Параметр `controller` та сигнатура `CustomsBrokerWebServer` не містять типів Javalin; Javalin API використовується лише в `JavalinCustomsBrokerWebServer`.
+
+## Обов'язки класів
+
+| Шар | Клас | Обов'язок |
+|---|---|---|
+| Модель | `CustomsDeclaration` | Перевіряти предметні правила, координувати CRUD позицій і підтримувати узгодженість колекції зі сховищем. |
+| Модель | `DeclarationItem` | Представляти позицію декларації та її атрибути. |
+| Інфраструктура | `DeclarationItemStorage` | Визначати незалежні від SQLite операції збереження позицій. |
+| Інфраструктура | `StoredDeclarationItem` | Представляти прочитаний рядок збереження разом із номером декларації. |
+| Інфраструктура | `SqliteDeclarationItemStorage` | Виконувати SQL CRUD-операції з позиціями в SQLite. |
+| Інфраструктура | `SqliteDatabaseModule` | Налаштовувати Guice-прив'язки сховища та Singleton-з'єднання SQLite. |
+| Інфраструктура | `DeclarationFactory` | Створювати декларацію через дочірній `Injector`, як у задачі 003. |
+| Інфраструктура | `DeclarationInjectorModule` | Налаштовувати дочірній `Injector` для створення декларації в механізмі задачі 003. |
+| Вигляд | `CustomsBrokerWebView` | Формувати HTTP-статус і payload успішної відповіді або відмови без залежності від Javalin. |
+| Інфраструктура | `DeclarationItemRequest` | Відображати JSON тіла запиту на поля, що передаються моделі. |
+| Контролер | `CustomsBrokerController` | Координувати операції декларації та передавати результати вигляду; не залежати від Javalin і не містити SQL. |
+| Інфраструктура | `CustomsBrokerWebServer` | Визначати запуск сервера через `start(controller, port)` без типів Javalin. |
+| Інфраструктура | `JavalinCustomsBrokerWebServer` | Реалізувати маршрути, HTTP/JSON-адаптацію та статичні файли за допомогою Javalin і Jackson. |
+| Інфраструктура | `CustomsBrokerDemo` | Бути composition root: отримати декларацію з `DeclarationFactory`, створити вигляд і контролер, отримати сервер з Guice та запустити його. |
 
 ## Етап 0: дослідження
 

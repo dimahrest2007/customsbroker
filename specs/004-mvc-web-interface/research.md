@@ -9,9 +9,10 @@
 
 ## Впровадження залежностей і життєвий цикл сервера
 
-- **Рішення**: створювати застосунок через один Guice injector і зв'язати `CustomsBrokerWebServer` з реалізацією на Javalin. Сервер отримує контролер та Jackson `ObjectMapper` через DI; застосунок запускає його після побудови injector. Закриття сервера й JDBC-з'єднання має бути явним при завершенні.
-- **Обґрунтування**: Guice constructor injection зберігає граф залежностей явним і дає змогу тестам замінити сховище чи конфігурацію. Єдина Javalin-реалізація відповідає межам конституції й не протікає до моделі, контролера або вигляду.
-- **Альтернативи**: створювати залежності через `new` у контролерах або статичний service locator — відхилено правилами конституції та вимогами тестованості.
+- **Рішення**: `CustomsBrokerDemo` є composition root. Головний Guice `Injector` надає `CustomsBrokerWebServer`; `DeclarationFactory` з задачі 003 отримує `CustomsDeclaration` через дочірній `Injector`. Головний клас створює `CustomsBrokerWebView`, а потім `new CustomsBrokerController(declaration, webView)`, і викликає `webServer.start(controller, 8080)`. Guice прив'язує `CustomsBrokerWebServer` до `JavalinCustomsBrokerWebServer`, `DeclarationItemStorage` до `SqliteDeclarationItemStorage` як `Singleton`, а `Connection` надається як `Singleton`. `CustomsDeclaration` не є Singleton; контролер і вигляд у Guice не прив'язуються.
+- **Обґрунтування**: ця композиція використовує чинний механізм створення декларації із задачі 003 і не передає контролер чи вигляд у Guice. Інфраструктурні залежності залишаються керованими Guice, а контролер отримує предметну модель і вигляд явним конструктором.
+- **Межа фреймворку**: `CustomsBrokerWebServer` визначає `start(controller, port)` без типів Javalin. Лише `JavalinCustomsBrokerWebServer` залежить від API Javalin.
+- **Альтернативи**: зв'язувати контролер або вигляд у Guice, ін'єктувати контролер у вебсервер або розкривати типи Javalin в інтерфейсі сервера — відхилено, бо це суперечить заданому composition root та межі вебфреймворку.
 
 ## SQLite та межа транзакцій
 
